@@ -1,3 +1,3 @@
 # vmbetsa.github.io
 
-Privat Portal: Login und Kacheln für Vasyls private Apps. Daten und Rechte liegen in Supabase (Projekt lueti-kapzi).
+Portal „Apps von Vasyl“: Login und Kacheln für Vasyls Apps (Meine Apps und Tools für Business). Daten und Rechte liegen in Supabase (Projekt lueti-kapzi).
