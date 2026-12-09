@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mitarbeiter Stunden Übersicht</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0f1419">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f1ea,#0f1419);--card:light-dark(#ffffff,#18202a);--ink:light-dark(#151a21,#eef1f4);--mut:light-dark(#5b6470,#9aa6b2);--line:light-dark(#e2ddd2,#26313d);--brass:light-dark(#9a7414,#d6b04a);--ok:light-dark(#2f7d4f,#5cc98b);--bad:light-dark(#b8430f,#f07a46);--c0:light-dark(#8a1f3d,#e0708f);--c1:light-dark(#2f6aa3,#6fa8e0);--grid:light-dark(#ece7dc,#222b36)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,Inter,sans-serif;line-height:1.15;margin:0}
+button,input,select{font:inherit;color:inherit}
+[hidden]{display:none!important}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+
+#gate{position:fixed;inset:0;display:grid;place-items:center;padding:24px;background:var(--bg);z-index:50}
+#gate .box{max-width:400px;text-align:center}
+#gate h2{font-size:26px;margin-bottom:8px}#gate p{color:var(--mut);margin:0 0 18px}
+#gate a{display:inline-block;padding:12px 20px;border-radius:12px;background:var(--brass);color:#14110a;text-decoration:none;font-weight:600}
+body.wait #gate .box{visibility:hidden}
+
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid var(--line)}
+.top a{font-size:14px;color:var(--mut);text-decoration:none}.top a:hover{color:var(--ink)}
+.top .sync{font-size:13px;color:var(--mut);text-align:right}
+.zx{max-width:1200px;margin:0 auto;padding:24px 20px 60px;display:flex;flex-direction:column;gap:22px}
+.zx-hero{display:flex;flex-direction:column;gap:8px}
+.zx-eyebrow{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:0}
+.zx-title{font-size:clamp(28px,4vw,40px);font-weight:700}
+.zx-lead{margin:0;color:var(--mut);max-width:62ch}
+.zx-lead b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.zx-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.zx-seg{display:inline-flex;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px}
+.zx-seg button{border:0;background:transparent;color:var(--mut);font-size:14px;padding:7px 16px;border-radius:999px;cursor:pointer}
+.zx-seg button.is-on{background:var(--ink);color:var(--bg);font-weight:600}
+.zx-bar select{min-height:38px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--card)}
+.zx-tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);scrollbar-width:none}
+.zx-tabs button{border:0;background:transparent;color:var(--mut);padding:10px 12px;border-bottom:2px solid transparent;cursor:pointer;white-space:nowrap}
+.zx-tabs button.is-on{color:var(--ink);border-bottom-color:var(--brass);font-weight:600}
+.zx-section{display:flex;flex-direction:column;gap:18px}
+.zx-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}
+.zx-kpi{position:relative;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;overflow:hidden}
+.zx-kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--accent,var(--line))}
+.zx-kpi.is-ok{--accent:var(--ok)}.zx-kpi.is-bad{--accent:var(--bad)}.zx-kpi.is-main{--accent:var(--brass)}
+.zx-kpi h3{font-size:13px;font-weight:500;color:var(--mut);font-family:Inter,sans-serif}
+.zx-num{display:block;font-family:Outfit,sans-serif;font-weight:700;font-size:32px;font-variant-numeric:tabular-nums;margin-top:6px}
+.zx-unit{font-size:13px;color:var(--mut);margin:4px 0 0}
+.zx-ok{color:var(--ok)}.zx-bad{color:var(--bad)}.zx-muted{color:var(--mut)}
+.zx-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.zx-card h2{font-size:18px}
+.zx-note{font-size:13px;color:var(--mut);margin:4px 0 12px}
+.zx-grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}
+.zx-chart{position:relative;min-height:240px}
+.zx-chart svg,.zx-spark svg{display:block;width:100%}
+.tick text{fill:var(--mut);font-size:12px}
+.zx-tip{position:absolute;pointer-events:none;background:var(--card);border:1px solid var(--line);box-shadow:0 6px 20px rgba(0,0,0,.15);border-radius:8px;padding:8px 10px;font-size:13px;white-space:nowrap;z-index:3}
+.zx-legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--mut);margin-bottom:8px}
+.zx-legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;background:var(--sw);vertical-align:-1px}
+.zx-rank{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.zx-rank li{display:grid;grid-template-columns:1fr auto;gap:4px 10px;font-size:14px}
+.zx-track{grid-column:1/-1;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.zx-fill{height:100%;border-radius:3px}
+.zx-people{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px}
+.zx-person{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.zx-person-head{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.zx-person-name{font-weight:600;overflow:hidden;text-overflow:ellipsis}
+.zx-person-sub{font-size:13px;color:var(--mut)}
+.zx-chip{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--mut);margin-left:6px;vertical-align:1px;font-weight:500}
+.zx-pill{font-size:13px;font-weight:600;padding:4px 10px;border-radius:999px;white-space:nowrap;font-variant-numeric:tabular-nums;border:1px solid currentColor}
+.zx-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.zx-stats div{display:flex;flex-direction:column;gap:2px}
+.zx-stats span:first-child{font-size:11px;color:var(--mut)}
+.zx-val{font-variant-numeric:tabular-nums;font-weight:600}
+.zx-spark{position:relative}
+.zx-more{align-self:flex-start;border:0;background:transparent;font-size:13px;color:var(--mut);padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.zx-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.zx-table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+.zx-table th,.zx-table td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.zx-table tr:last-child td{border-bottom:0}
+.zx-table th{color:var(--mut);font-weight:500;background:var(--card)}
+.zx-table .zx-l{text-align:left}
+.zx-table .zx-name{position:sticky;left:0;background:var(--card);text-align:left;max-width:220px;overflow:hidden;text-overflow:ellipsis;z-index:1}
+.zx-table td.zx-strong{font-weight:600}
+.zx-inner{border:1px solid var(--line);border-radius:10px;overflow-x:auto}
+.zx-msg{color:var(--mut);padding:12px;text-align:left}
+.zx-progress{height:6px;border-radius:3px;background:var(--line);overflow:hidden;min-width:80px}
+.zx-progress div{height:100%;background:var(--mut);border-radius:3px}
+.zx-set-row{display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.zx-set-row:last-child{border-bottom:0}
+.zx-set-row.is-off .zx-person-name{color:var(--mut);text-decoration:line-through}
+.zx-switch{position:relative;width:42px;height:24px;flex:none}
+.zx-switch input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;z-index:1}
+.zx-switch input:disabled{cursor:not-allowed}
+.zx-switch span{position:absolute;inset:0;border-radius:999px;background:var(--line);transition:background .15s}
+.zx-switch span::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .15s}
+.zx-switch input:checked+span{background:var(--ok)}
+.zx-switch input:checked+span::after{transform:translateX(18px)}
+.zx-hours{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mut)}
+.zx-hours input{width:70px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);text-align:right}
+.zx-default{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.zx-warn{color:var(--bad);font-size:13px;margin:0 0 8px}
+.zx-info{color:var(--mut);font-size:13px;margin:0 0 8px}
+.zx-details summary{cursor:pointer;font-weight:600}
+.zx-details ul{margin:8px 0 0;padding-left:1.2em;color:var(--mut);font-size:13px}
+.zx-details li{margin-bottom:6px}
+@media (max-width:520px){.zx-stats{grid-template-columns:repeat(2,1fr)}.zx-set-row{grid-template-columns:1fr auto}.zx-set-row .zx-hours{grid-column:1/-1}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media print{.top,.zx-bar,.zx-tabs,#gate{display:none!important}.zx-pane{display:flex!important}}
+</style>
+</head>
+<body class="wait">
+
+<div id="gate"><div class="box"><h2>Mitarbeiter Stunden</h2><p id="gate-msg">Bitte melde dich im Portal „Apps von Vasyl“ an, um diese Seite zu öffnen.</p><a href="https://vmbetsa.github.io/">Zum Portal</a></div></div>
+
+<div id="app" hidden>
+<div class="top"><a href="https://vmbetsa.github.io/">← Apps von Vasyl</a><span class="sync" id="sync">—</span></div>
+<main class="zx">
+  <header class="zx-hero">
+    <p class="zx-eyebrow">Betsa und PILLAR · Zeiterfassung aus Structivio</p>
+    <h1 class="zx-title">Mitarbeiter Stunden Übersicht</h1>
+    <p class="zx-lead">Im Jahr <b id="lead-jahr">—</b> sind bisher <b id="lead-ist">—</b> Stunden erfasst. Unterm Strich stehen <b id="lead-ueber">—</b> Überstunden und <b id="lead-minus">—</b> Minusstunden.</p>
+  </header>
+
+  <div class="zx-bar">
+    <div class="zx-seg" role="group" aria-label="Firma">
+      <button type="button" class="zx-firma" data-firma="alle">Alle</button>
+      <button type="button" class="zx-firma" data-firma="betsa">Betsa</button>
+      <button type="button" class="zx-firma" data-firma="pillar">PILLAR</button>
+    </div>
+    <select id="jahr-wahl" aria-label="Jahr"></select>
+  </div>
+
+  <nav class="zx-tabs" role="tablist">
+    <button type="button" class="zx-tab" data-tab="uebersicht" role="tab">Übersicht</button>
+    <button type="button" class="zx-tab" data-tab="mitarbeiter" role="tab">Mitarbeiter</button>
+    <button type="button" class="zx-tab" data-tab="monate" role="tab">Monate</button>
+    <button type="button" class="zx-tab" data-tab="urlaub" role="tab">Urlaub</button>
+    <button type="button" class="zx-tab" data-tab="einstellungen" role="tab">Einstellungen</button>
+  </nav>
+
+  <section class="zx-section zx-pane" id="uebersicht">
+    <div class="zx-kpis">
+      <div class="zx-kpi is-main"><h3>Erfasste Stunden</h3><span class="zx-num" id="kpi-ist">—</span><p class="zx-unit">seit 1. Januar</p></div>
+      <div class="zx-kpi is-ok"><h3>Summe Überstunden</h3><span class="zx-num zx-ok" id="kpi-ueber">—</span><p class="zx-unit"><span id="kpi-ueber-n">—</span> Mitarbeiter im Plus</p></div>
+      <div class="zx-kpi is-bad"><h3>Summe Minusstunden</h3><span class="zx-num zx-bad" id="kpi-minus">—</span><p class="zx-unit"><span id="kpi-minus-n">—</span> Mitarbeiter im Minus</p></div>
+      <div class="zx-kpi"><h3>Saldo gesamt</h3><span class="zx-num" id="kpi-saldo">—</span><p class="zx-unit">Über minus Minusstunden</p></div>
+      <div class="zx-kpi"><h3>Abwesenheitstage</h3><span class="zx-num" id="kpi-abw">—</span><p class="zx-unit">genehmigt</p></div>
+      <div class="zx-kpi"><h3>Mitarbeiter</h3><span class="zx-num" id="kpi-ma">—</span><p class="zx-unit"><span id="kpi-aus">—</span> ausgeblendet</p></div>
+    </div>
+    <div class="zx-grid2">
+      <div class="zx-card">
+        <h2>Stunden je Monat</h2>
+        <p class="zx-note">Erfasste Stunden aller angezeigten Mitarbeiter</p>
+        <div class="zx-legend"><span style="--sw:var(--c0)">Betsa</span><span style="--sw:var(--c1)">PILLAR</span></div>
+        <div class="zx-chart" id="chart-stunden"></div>
+      </div>
+      <div class="zx-card">
+        <h2>Über und Minusstunden je Monat</h2>
+        <p class="zx-note">Plus über der Linie, Minus darunter</p>
+        <div class="zx-legend"><span style="--sw:var(--ok)">Überstunden</span><span style="--sw:var(--bad)">Minusstunden</span></div>
+        <div class="zx-chart" id="chart-saldo"></div>
+      </div>
+    </div>
+    <div class="zx-grid2">
+      <div class="zx-card"><h2>Meiste Überstunden</h2><p class="zx-note">Saldo seit Jahresbeginn</p><ul class="zx-rank" id="top-ueber"></ul></div>
+      <div class="zx-card"><h2>Meiste Minusstunden</h2><p class="zx-note">Saldo seit Jahresbeginn</p><ul class="zx-rank" id="top-minus"></ul></div>
+    </div>
+  </section>
+
+  <section class="zx-section zx-pane" id="mitarbeiter" hidden>
+    <div class="zx-people" id="karten"></div>
+  </section>
+
+  <section class="zx-section zx-pane" id="monate" hidden>
+    <div class="zx-scroll">
+      <table class="zx-table">
+        <thead><tr><th class="zx-name">Mitarbeiter</th><th>Jan</th><th>Feb</th><th>Mär</th><th>Apr</th><th>Mai</th><th>Jun</th><th>Jul</th><th>Aug</th><th>Sep</th><th>Okt</th><th>Nov</th><th>Dez</th><th>Summe</th><th>Soll</th><th>Saldo</th></tr></thead>
+        <tbody id="matrix"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="zx-section zx-pane" id="urlaub" hidden>
+    <div class="zx-card">
+      <h2>Urlaubskonto</h2>
+      <p class="zx-note">Aktuelles Jahr laut Structivio, soweit Structivio das Konto herausgibt</p>
+      <div class="zx-inner"><table class="zx-table"><thead><tr><th class="zx-name">Mitarbeiter</th><th>Anspruch</th><th>Übertrag</th><th>Verbraucht</th><th>Rest</th><th class="zx-l">Verbrauch</th></tr></thead><tbody id="urlaub-tb"></tbody></table></div>
+    </div>
+    <div class="zx-card">
+      <h2>Genehmigte Abwesenheiten</h2>
+      <p class="zx-note">Structivio gibt die Art (Urlaub, Krankheit) aus Datenschutzgründen nicht weiter.</p>
+      <div class="zx-inner"><table class="zx-table"><thead><tr><th class="zx-name">Mitarbeiter</th><th class="zx-l">Von</th><th class="zx-l">Bis</th><th>Tage</th></tr></thead><tbody id="abw-tb"></tbody></table></div>
+    </div>
+  </section>
+
+  <section class="zx-section zx-pane" id="einstellungen" hidden>
+    <p class="zx-info" id="nur-lesen" hidden>Einstellungen kann nur Vasyl ändern. Du siehst hier, welche Werte gelten.</p>
+    <div class="zx-card">
+      <div class="zx-default">
+        <div><h2>Standard Soll je Arbeitstag</h2><p class="zx-note">Gilt für alle ohne eigene Vorgabe, Montag bis Freitag ohne Feiertage in Bayern.</p></div>
+        <label class="zx-hours"><input type="number" min="0" max="16" step="0.5" inputmode="decimal" id="standard" aria-label="Standard Stunden je Arbeitstag"> Std./Tag</label>
+      </div>
+    </div>
+    <div class="zx-card">
+      <h2>Mitarbeiter</h2>
+      <p class="zx-note">Schalter aus blendet den Mitarbeiter überall aus, zum Beispiel nach einer Kündigung. Ein eigener Stundenwert ersetzt den Standard, leer lassen für Standard.</p>
+      <p class="zx-warn" id="nicht-gespeichert" hidden>Die Änderung wurde nicht gespeichert.</p>
+      <div id="einst-liste"></div>
+    </div>
+  </section>
+
+  <details class="zx-details">
+    <summary>So werden die Zahlen gerechnet</summary>
+    <ul>
+      <li>Ist: eingereichte und genehmigte Zeiten aus der Structivio Zeiterfassung, je Firma getrennt. Entwürfe zählen nicht.</li>
+      <li>Soll je Monat: Arbeitstage in Bayern bis heute mal Stunden je Tag, entweder der eigene Wert des Mitarbeiters oder der Standard.</li>
+      <li>Saldo: Ist plus genehmigte Abwesenheitstage mal Stunden je Tag, minus Soll. Gezählt nur zwischen dem ersten und letzten Monat mit Zeiten oder Abwesenheit.</li>
+      <li>Summe Überstunden addiert alle Mitarbeiter mit positivem Saldo, Summe Minusstunden alle mit negativem.</li>
+      <li>Ausgeschiedene Mitarbeiter ohne Namen in Structivio erscheinen mit einem Kürzel ihrer ID.</li>
+      <li>Die Daten werden jede Nacht aus Structivio übernommen. Der Stand steht oben rechts.</li>
+    </ul>
+  </details>
+</main>
+</div>
+
+<script>
+(() => {
+const SB_URL = 'https://ladedtlgqknszotcgvfq.supabase.co';
+const SB_KEY = 'sb_publishable_Fw2P9xngH8KdxYDIjCU9zQ_dVsVIt-o';
+const sb = window.supabase.createClient(SB_URL, SB_KEY);
+const $ = (id) => document.getElementById(id);
+const jetzt = new Date();
+const jetztJahr = jetzt.getFullYear();
+
+const store = { get(k) { try { return localStorage.getItem('stunden_' + k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem('stunden_' + k, v); } catch (e) {} } };
+const P = { jahr: Number(store.get('jahr')) || jetztJahr, firma: store.get('firma') || 'alle' };
+if (P.jahr < 2025 || P.jahr > Math.max(jetztJahr, 2026)) P.jahr = jetztJahr;
+
+let ADMIN = false;
+const D = { stunden: [], ma: [], abw: [], einst: [], sync: [] };
+
+function deny(t) { document.body.classList.remove('wait'); if (t) $('gate-msg').textContent = t; }
+
+// ---------- Format ----------
+const L = d3.formatLocale({ decimal: ',', thousands: '.', grouping: [3], currency: ['', ' €'], minus: '−' });
+const f0 = L.format(',.0f'), f1 = L.format(',.1f'), fs = L.format('+,.1f'), fs0 = L.format('+,.0f');
+const zahl = (v) => (v == null || isNaN(v) ? '' : Number.isInteger(v) ? f0(v) : f1(v));
+const ganz = (v) => (v == null || isNaN(v) ? '' : f0(v));
+const saldo = (v) => (v == null || isNaN(v) ? '' : Math.abs(v) < 0.05 ? '0' : fs(v));
+const saldoGanz = (v) => (v == null || isNaN(v) ? '' : Math.abs(v) < 0.5 ? '0' : fs0(v));
+const datum = (s) => { if (!s) return ''; const [y, m, d] = String(s).split('-'); return d + '.' + m + '.' + y; };
+const MN = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+const MK = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const r2 = (v) => Math.round(v * 100) / 100;
+const num = (v) => (v == null || v === '' ? null : Number(v));
+
+// ---------- Rechnen (wie im Artefakt) ----------
+function rechne() {
+  const jahr = P.jahr, wahl = P.firma;
+  const setz = new Map(D.einst.map((r) => [r.id, r]));
+  const stdRow = setz.get('standard');
+  const hStandard = stdRow && Number(stdRow.std_tag) > 0 ? Number(stdRow.std_tag) : 8;
+  const std = (f) => D.stunden.filter((r) => r.firma === f).map((r) => ({ monat: r.monat, employee_id: r.employee_id, ist: Number(r.ist) || 0, genehmigt: Number(r.genehmigt) || 0, tage: Number(r.tage) || 0 }));
+  const ma = (f) => D.ma.filter((r) => r.firma === f).map((r) => ({ employee_id: r.employee_id, name: r.name, position: r.position, anspruch: num(r.anspruch), uebertrag: num(r.uebertrag), anpassungen: num(r.anpassungen), verbraucht: num(r.verbraucht), verbleibend: num(r.verbleibend) }));
+  const abw = (f) => D.abw.filter((r) => r.firma === f).map((r) => ({ id: r.id, employee_id: r.employee_id, name: r.name, start: r.start, ende: r.ende, arbeitstage: Number(r.arbeitstage) || 0 }));
+
+  // monate
+  const TAG = 864e5;
+  const U = (m, d) => new Date(Date.UTC(jahr, m - 1, d));
+  const a = jahr % 19, b = Math.floor(jahr / 100), c = jahr % 100, d0 = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3);
+  const hh = (19 * a + b - d0 - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - hh - k) % 7, mm = Math.floor((a + 11 * hh + 22 * l) / 451);
+  const ostern = U(Math.floor((hh + l - 7 * mm + 114) / 31), ((hh + l - 7 * mm + 114) % 31) + 1);
+  const feiertage = new Set();
+  [[1, 1], [1, 6], [5, 1], [8, 15], [10, 3], [11, 1], [12, 25], [12, 26]].forEach(([m, d]) => feiertage.add(U(m, d).toISOString().slice(0, 10)));
+  [-2, 1, 39, 50, 60].forEach((x) => feiertage.add(new Date(ostern.getTime() + x * TAG).toISOString().slice(0, 10)));
+  const arbeitstag = (d) => { const w = d.getUTCDay(); return w !== 0 && w !== 6 && !feiertage.has(d.toISOString().slice(0, 10)); };
+  const heute = Date.UTC(jetzt.getFullYear(), jetzt.getMonth(), jetzt.getDate());
+  const letzterMonat = jahr < jetzt.getFullYear() ? 12 : jahr > jetzt.getFullYear() ? 0 : jetzt.getMonth() + 1;
+  const atMonat = (m) => { let n = 0; for (let d = U(m, 1); d.getUTCMonth() === m - 1 && d.getTime() <= heute; d = new Date(d.getTime() + TAG)) if (arbeitstag(d)) n++; return n; };
+  const monate = [];
+  const firma = (fid, fname, stdL, maL, abwL) => {
+    const abwAlle = new Map(), abwHeute = new Map();
+    for (const x of abwL) {
+      if (!x.start || !x.ende) continue;
+      const tage = [];
+      for (let d = new Date(x.start + 'T00:00:00Z'); d <= new Date(x.ende + 'T00:00:00Z'); d = new Date(d.getTime() + TAG)) if (arbeitstag(d)) tage.push(d);
+      if (!tage.length) continue;
+      const faktor = (x.arbeitstage > 0 ? x.arbeitstage : tage.length) / tage.length;
+      for (const d of tage) {
+        if (d.getUTCFullYear() !== jahr) continue;
+        const key = x.employee_id + '_' + (d.getUTCMonth() + 1);
+        abwAlle.set(key, (abwAlle.get(key) || 0) + faktor);
+        if (d.getTime() <= heute) abwHeute.set(key, (abwHeute.get(key) || 0) + faktor);
+      }
+    }
+    const namen = new Map();
+    for (const r of maL) if (r.name) namen.set(r.employee_id, r.name);
+    for (const r of abwL) if (r.name && !namen.has(r.employee_id)) namen.set(r.employee_id, r.name);
+    const proMonat = new Map(stdL.map((r) => [r.employee_id + '_' + r.monat, r]));
+    const ids = new Set([...stdL.map((r) => r.employee_id), ...abwL.map((r) => r.employee_id)]);
+    for (const id of ids) {
+      const pk = fid + '_' + id;
+      const s = setz.get(pk) || {};
+      const sichtbar = s.sichtbar !== false;
+      const hInd = Number(s.std_tag) > 0 ? Number(s.std_tag) : null;
+      const aktiv = [];
+      for (let m = 1; m <= 12; m++) { const r = proMonat.get(id + '_' + m); if ((r && r.ist > 0) || (abwAlle.get(id + '_' + m) || 0) > 0) aktiv.push(m); }
+      if (!aktiv.length) continue;
+      for (let m = aktiv[0]; m <= aktiv[aktiv.length - 1]; m++) {
+        const r = proMonat.get(id + '_' + m) || {};
+        const ab = abwAlle.get(id + '_' + m) || 0;
+        const abH = abwHeute.get(id + '_' + m) || 0;
+        const imZeitraum = m <= letzterMonat;
+        const at = imZeitraum ? atMonat(m) : 0;
+        const ist = Number(r.ist) || 0;
+        let soll = null, sal = null, hTag = null;
+        if (imZeitraum) { hTag = hInd != null ? hInd : hStandard; soll = at * hTag; sal = ist + abH * hTag - soll; }
+        monate.push({ key: pk + '_' + m, person_key: pk, firma: fname, firma_id: fid, employee_id: id, name: namen.get(id) || ('Ehemalig, ID ' + id.slice(0, 8)), sichtbar, monat: m, monat_name: MN[m - 1], ist: r2(ist), genehmigt: r2(Number(r.genehmigt) || 0), tage: Number(r.tage) || 0, arbeitstage: at, abw_tage: r2(ab), std_tag: hTag, soll: soll == null ? null : r2(soll), saldo: sal == null ? null : r2(sal), voller_monat: jahr < jetzt.getFullYear() || m < letzterMonat });
+      }
+    }
+  };
+  const maB = ma('betsa'), maP = ma('pillar'), abB = abw('betsa'), abP = abw('pillar');
+  firma('betsa', 'Betsa', std('betsa'), maB, abB);
+  firma('pillar', 'PILLAR', std('pillar'), maP, abP);
+
+  // personen
+  const urlaub = new Map();
+  for (const r of maB) urlaub.set('betsa_' + r.employee_id, r);
+  for (const r of maP) urlaub.set('pillar_' + r.employee_id, r);
+  const leer = (key, fid, name, u) => {
+    const s = setz.get(key) || {};
+    const p = { key, firma: fid === 'betsa' ? 'Betsa' : 'PILLAR', firma_id: fid, name, position: (u && u.position) || null, aktiv_im_verzeichnis: !!u, sichtbar: s.sichtbar !== false, std_tag_eigen: Number(s.std_tag) > 0 ? Number(s.std_tag) : null, ist: 0, genehmigt: 0, tage: 0, monate_mit_zeiten: 0, ist_volle: 0, abw_tage: 0, soll: 0, saldo: 0, hat_soll: false };
+    for (let i = 1; i <= 12; i++) p['m' + String(i).padStart(2, '0')] = null;
+    return p;
+  };
+  const map = new Map();
+  for (const m of monate) {
+    if (wahl !== 'alle' && m.firma_id !== wahl) continue;
+    let p = map.get(m.person_key);
+    if (!p) { p = leer(m.person_key, m.firma_id, m.name, urlaub.get(m.person_key)); map.set(m.person_key, p); }
+    p['m' + String(m.monat).padStart(2, '0')] = m.ist;
+    p.ist += m.ist; p.genehmigt += m.genehmigt; p.tage += m.tage; p.abw_tage += m.abw_tage;
+    if (m.ist > 0 && m.voller_monat) { p.monate_mit_zeiten++; p.ist_volle += m.ist; }
+    if (m.soll != null) { p.soll += m.soll; p.saldo += m.saldo; p.hat_soll = true; }
+  }
+  for (const [k, u] of urlaub) {
+    const fid = k.startsWith('betsa_') ? 'betsa' : 'pillar';
+    if (map.has(k) || (wahl !== 'alle' && wahl !== fid)) continue;
+    const p = leer(k, fid, u.name, u); p.ohne_zeiten = true; map.set(k, p);
+  }
+  const personen = [...map.values()].map((p) => {
+    const sl = p.hat_soll ? r2(p.saldo) : null;
+    return { ...p, ist: r2(p.ist), abw_tage: r2(p.abw_tage), soll: p.hat_soll ? r2(p.soll) : null, saldo: sl, ueber: sl != null && sl > 0 ? sl : 0, minus: sl != null && sl < 0 ? sl : 0, schnitt: p.monate_mit_zeiten ? r2(p.ist_volle / p.monate_mit_zeiten) : null, ohne_zeiten: !!p.ohne_zeiten };
+  });
+  personen.sort((x, y) => (x.firma_id === y.firma_id ? (y.ist - x.ist) || String(x.name).localeCompare(String(y.name)) : x.firma_id < y.firma_id ? -1 : 1));
+
+  // kpi
+  const mit = personen.filter((p) => p.sichtbar && !p.ohne_zeiten);
+  const kpi = { ist: r2(d3.sum(mit, (p) => p.ist)), personen: mit.filter((p) => p.ist > 0).length, ausgeblendet: personen.filter((p) => !p.sichtbar).length, abw_tage: r2(d3.sum(mit, (p) => p.abw_tage)), ueber: r2(d3.sum(mit, (p) => p.ueber)), minus: r2(d3.sum(mit, (p) => p.minus)), n_ueber: mit.filter((p) => p.ueber > 0).length, n_minus: mit.filter((p) => p.minus < 0).length, saldo: r2(d3.sum(mit, (p) => p.saldo || 0)) };
+
+  // monatssumme
+  const MS = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
+  const ms = MS.map((n, i) => ({ monat: i + 1, monat_name: n, betsa: 0, pillar: 0, gesamt: 0, ueber: 0, minus: 0 }));
+  for (const m of monate) {
+    if (!m.sichtbar || (wahl !== 'alle' && m.firma_id !== wahl)) continue;
+    const r = ms[m.monat - 1];
+    r[m.firma_id] += m.ist; r.gesamt += m.ist;
+    if (m.saldo > 0) r.ueber += m.saldo; else if (m.saldo < 0) r.minus += m.saldo;
+  }
+  ms.forEach((r) => { ['betsa', 'pillar', 'gesamt', 'ueber', 'minus'].forEach((x) => { r[x] = r2(r[x]); }); });
+
+  // abwesenheiten + urlaubskonto
+  const aus = new Set(D.einst.filter((r) => r.sichtbar === false).map((r) => r.id));
+  const abwRows = [];
+  if (wahl !== 'pillar') for (const x of abB) if (!aus.has('betsa_' + x.employee_id)) abwRows.push({ key: 'betsa_' + x.id, firma: 'Betsa', ...x });
+  if (wahl !== 'betsa') for (const x of abP) if (!aus.has('pillar_' + x.employee_id)) abwRows.push({ key: 'pillar_' + x.id, firma: 'PILLAR', ...x });
+  abwRows.sort((x, y) => String(y.start).localeCompare(String(x.start)));
+  const uk = [];
+  const addU = (fid, fname, liste) => { for (const u of liste) { const key = fid + '_' + u.employee_id; if (u.anspruch == null || aus.has(key)) continue; uk.push({ key, firma: fname, ...u }); } };
+  if (wahl !== 'pillar') addU('betsa', 'Betsa', maB);
+  if (wahl !== 'betsa') addU('pillar', 'PILLAR', maP);
+  uk.sort((x, y) => String(x.name).localeCompare(String(y.name)));
+
+  return { hStandard, setz, monate, personen, kpi, ms, abwRows, uk };
+}
+
+// ---------- Zeichnen ----------
+let R = null;
+const offen = new Set();
+function platz(box, text) { box.replaceChildren(el('p', 'zx-msg', text)); }
+function zeileMeldung(tb, cols, text) { const tr = el('tr'); const td = el('td', 'zx-msg', text); td.colSpan = cols; tr.append(td); tb.replaceChildren(tr); }
+const tooltip = (box) => d3.select(box).append('div').attr('class', 'zx-tip').style('display', 'none');
+const tipZeigen = (tip, box, ev, zeilen) => {
+  tip.style('display', null).selectAll('*').remove();
+  zeilen.forEach((z, i) => tip.append('div').style('font-weight', i === 0 ? '600' : null).text(z));
+  const [mx] = d3.pointer(ev, box); const tw = tip.node().offsetWidth;
+  tip.style('left', Math.min(Math.max(0, mx + 12), box.clientWidth - tw) + 'px').style('top', '6px');
+};
+
+function achsen(svg, x, y, W, H, M) {
+  svg.append('g').attr('transform', `translate(${M.l},0)`).call(d3.axisLeft(y).ticks(4).tickFormat((v) => f0(v)).tickSize(-(W - M.l - M.r))).call((g) => { g.select('.domain').remove(); g.selectAll('line').attr('stroke', 'var(--grid)'); });
+  svg.append('g').attr('transform', `translate(0,${H - M.b})`).call(d3.axisBottom(x).tickSize(0).tickPadding(8).tickFormat((d, i) => (W < 420 ? MK[i] : d))).call((g) => g.select('.domain').remove());
+}
+
+function chartStunden() {
+  const box = $('chart-stunden'), data = R.ms;
+  const W = Math.max(260, box.clientWidth || 500), H = 240, M = { t: 10, r: 6, b: 24, l: 44 };
+  const x = d3.scaleBand().domain(data.map((d) => d.monat_name)).range([M.l, W - M.r]).padding(0.3);
+  const y = d3.scaleLinear().domain([0, d3.max(data, (d) => d.gesamt) || 1]).nice().range([H - M.b, M.t]);
+  box.replaceChildren();
+  const svg = d3.select(box).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H).attr('role', 'img').attr('aria-label', 'Erfasste Stunden je Monat, gestapelt nach Betsa und PILLAR');
+  achsen(svg, x, y, W, H, M);
+  const stack = d3.stack().keys(['betsa', 'pillar'])(data);
+  const farben = ['var(--c0)', 'var(--c1)'];
+  svg.append('g').selectAll('g').data(stack).join('g').style('fill', (d, i) => farben[i])
+    .selectAll('path').data((d) => d).join('path')
+    .attr('d', (d) => { const x0 = x(d.data.monat_name), w = x.bandwidth(), y0 = y(d[0]), y1 = y(d[1]), h = Math.max(0, y0 - y1); if (h <= 0) return ''; const r = Math.min(4, w / 2, h); return `M${x0},${y0}V${y1 + r}Q${x0},${y1} ${x0 + r},${y1}H${x0 + w - r}Q${x0 + w},${y1} ${x0 + w},${y1 + r}V${y0}Z`; });
+  const tip = tooltip(box);
+  svg.append('g').selectAll('rect').data(data).join('rect')
+    .attr('x', (d) => x(d.monat_name) - (x.step() * x.paddingInner()) / 2).attr('width', x.step()).attr('y', M.t).attr('height', H - M.b - M.t).attr('fill', 'transparent')
+    .on('pointermove', (ev, d) => tipZeigen(tip, box, ev, [MN[d.monat - 1], 'Betsa: ' + zahl(d.betsa) + ' h', 'PILLAR: ' + zahl(d.pillar) + ' h', 'Gesamt: ' + zahl(d.gesamt) + ' h']))
+    .on('pointerleave', () => tip.style('display', 'none'));
+}
+
+function chartSaldo() {
+  const box = $('chart-saldo'), data = R.ms;
+  const W = Math.max(260, box.clientWidth || 500), H = 240, M = { t: 10, r: 6, b: 24, l: 44 };
+  const x = d3.scaleBand().domain(data.map((d) => d.monat_name)).range([M.l, W - M.r]).padding(0.3);
+  const lo = d3.min(data, (d) => d.minus) || 0, hi = d3.max(data, (d) => d.ueber) || 0;
+  const y = d3.scaleLinear().domain([Math.min(lo, -1), Math.max(hi, 1)]).nice().range([H - M.b, M.t]);
+  box.replaceChildren();
+  const svg = d3.select(box).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H).attr('role', 'img').attr('aria-label', 'Summe der Über und Minusstunden je Monat');
+  achsen(svg, x, y, W, H, M);
+  svg.append('line').attr('x1', M.l).attr('x2', W - M.r).attr('y1', y(0)).attr('y2', y(0)).attr('stroke', 'var(--mut)');
+  svg.append('g').selectAll('rect').data(data).join('rect').style('fill', 'var(--ok)').attr('rx', 3)
+    .attr('x', (d) => x(d.monat_name)).attr('width', x.bandwidth()).attr('y', (d) => y(d.ueber)).attr('height', (d) => Math.max(0, y(0) - y(d.ueber)));
+  svg.append('g').selectAll('rect').data(data).join('rect').style('fill', 'var(--bad)').attr('rx', 3)
+    .attr('x', (d) => x(d.monat_name)).attr('width', x.bandwidth()).attr('y', y(0)).attr('height', (d) => Math.max(0, y(d.minus) - y(0)));
+  const tip = tooltip(box);
+  svg.append('g').selectAll('rect').data(data).join('rect')
+    .attr('x', (d) => x(d.monat_name) - (x.step() * x.paddingInner()) / 2).attr('width', x.step()).attr('y', M.t).attr('height', H - M.b - M.t).attr('fill', 'transparent')
+    .on('pointermove', (ev, d) => tipZeigen(tip, box, ev, [MN[d.monat - 1], 'Überstunden: ' + saldo(d.ueber) + ' h', 'Minusstunden: ' + saldo(d.minus) + ' h']))
+    .on('pointerleave', () => tip.style('display', 'none'));
+}
+
+function rangliste(ul, feld, farbe) {
+  const rows = R.personen.filter((p) => p.sichtbar && !p.ohne_zeiten && p[feld] !== 0).sort((a, b) => Math.abs(b[feld]) - Math.abs(a[feld])).slice(0, 6);
+  if (!rows.length) return ul.replaceChildren(el('li', 'zx-msg', 'Niemand.'));
+  const max = Math.abs(rows[0][feld]) || 1;
+  ul.replaceChildren(...rows.map((p) => {
+    const li = el('li');
+    const n = el('span', null, p.name); n.append(el('span', 'zx-chip', p.firma));
+    const v = el('span', feld === 'ueber' ? 'zx-ok' : 'zx-bad', saldoGanz(p[feld]) + ' h');
+    const track = el('div', 'zx-track'); const fill = el('div', 'zx-fill'); fill.style.width = (Math.abs(p[feld]) / max * 100) + '%'; fill.style.background = farbe; track.append(fill);
+    li.append(n, v, track); return li;
+  }));
+}
+
+function karten() {
+  const box = $('karten');
+  const rows = R.personen.filter((p) => p.sichtbar && !p.ohne_zeiten);
+  if (!rows.length) return platz(box, 'Keine Mitarbeiter mit Zeiten. Ausgeblendete Mitarbeiter lassen sich unter Einstellungen wieder einschalten.');
+  const urlaubMap = new Map(R.uk.map((r) => [r.key, r]));
+  box.replaceChildren(...rows.map((p) => {
+    const card = el('article', 'zx-person');
+    const head = el('div', 'zx-person-head');
+    const left = el('div');
+    const nm = el('div', 'zx-person-name', p.name); nm.append(el('span', 'zx-chip', p.firma));
+    left.append(nm, el('div', 'zx-person-sub', [p.position, p.std_tag_eigen ? 'Soll ' + zahl(p.std_tag_eigen) + ' h/Tag' : null, !p.aktiv_im_verzeichnis ? 'nicht mehr im Verzeichnis' : null].filter(Boolean).join(' · ') || ' '));
+    const pill = el('span', 'zx-pill ' + (p.saldo > 0.5 ? 'zx-ok' : p.saldo < -0.5 ? 'zx-bad' : 'zx-muted'), p.saldo == null ? 'kein Soll' : saldoGanz(p.saldo) + ' h');
+    head.append(left, pill);
+    const stats = el('div', 'zx-stats');
+    const stat = (label, val, einheit) => { const d = el('div'); d.append(el('span', null, label), el('span', 'zx-val', val == null || val === '' ? '—' : val + ' ' + einheit)); return d; };
+    const u = urlaubMap.get(p.key);
+    stats.append(stat('Ist', ganz(p.ist), 'h'), stat('Ø Monat', p.schnitt == null ? null : ganz(p.schnitt), 'h'), stat('Abwesend', zahl(p.abw_tage), 'T'), stat('Resturlaub', u && u.verbleibend != null ? zahl(u.verbleibend) : null, 'T'));
+    const spark = el('div', 'zx-spark');
+    const pm = R.monate.filter((m) => m.person_key === p.key);
+    const W = 260, H = 54;
+    const xs = d3.scaleBand().domain(d3.range(1, 13)).range([0, W]).padding(0.25);
+    const ys = d3.scaleLinear().domain([0, d3.max(pm, (m) => m.ist) || 1]).range([H - 12, 2]);
+    const svg = d3.select(spark).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('preserveAspectRatio', 'none').attr('height', H).attr('role', 'img').attr('aria-label', 'Stunden je Monat von ' + p.name);
+    svg.append('g').selectAll('rect').data(pm).join('rect').attr('x', (m) => xs(m.monat)).attr('width', xs.bandwidth()).attr('y', (m) => ys(m.ist)).attr('height', (m) => Math.max(0, H - 12 - ys(m.ist))).attr('rx', 2).style('fill', p.firma_id === 'pillar' ? 'var(--c1)' : 'var(--c0)');
+    svg.append('g').selectAll('rect').data(pm).join('rect').attr('x', (m) => xs(m.monat) + xs.bandwidth() * 0.2).attr('width', xs.bandwidth() * 0.6).attr('y', H - 8).attr('height', 4).attr('rx', 2).style('fill', (m) => (m.saldo == null ? 'var(--line)' : m.saldo >= 0 ? 'var(--ok)' : 'var(--bad)'));
+    const tip = tooltip(spark);
+    svg.append('g').selectAll('rect').data(pm).join('rect').attr('x', (m) => xs(m.monat) - (xs.step() * xs.paddingInner()) / 2).attr('width', xs.step()).attr('y', 0).attr('height', H).attr('fill', 'transparent')
+      .on('pointermove', (ev, m) => tipZeigen(tip, spark, ev, [m.monat_name, 'Ist: ' + zahl(m.ist) + ' h', 'Saldo: ' + (m.saldo == null ? 'kein Soll' : saldo(m.saldo) + ' h')]))
+      .on('pointerleave', () => tip.style('display', 'none'));
+    const isOffen = offen.has(p.key);
+    const btn = el('button', 'zx-more', isOffen ? 'Monate ausblenden' : 'Monate anzeigen'); btn.type = 'button';
+    const wrap = el('div', 'zx-inner'); wrap.hidden = !isOffen;
+    const t = el('table', 'zx-table');
+    const th = el('thead'); const hr = el('tr');
+    [['Monat', true], ['Ist'], ['Abw.'], ['Soll'], ['Saldo']].forEach(([lab, links]) => hr.append(el('th', links ? 'zx-l' : null, lab)));
+    th.append(hr);
+    const tb = el('tbody');
+    pm.forEach((m) => {
+      const tr = el('tr');
+      tr.append(el('td', 'zx-l', m.monat_name), el('td', 'zx-strong', zahl(m.ist)), el('td', null, m.abw_tage ? zahl(m.abw_tage) : ''), el('td', null, m.soll == null ? '' : zahl(m.soll)), el('td', m.saldo > 0.05 ? 'zx-ok' : m.saldo < -0.05 ? 'zx-bad' : null, saldo(m.saldo)));
+      tb.append(tr);
+    });
+    t.append(th, tb); wrap.append(t);
+    btn.addEventListener('click', () => { const o = !offen.has(p.key); if (o) offen.add(p.key); else offen.delete(p.key); wrap.hidden = !o; btn.textContent = o ? 'Monate ausblenden' : 'Monate anzeigen'; });
+    card.append(head, stats, spark, btn, wrap);
+    return card;
+  }));
+}
+
+function matrix() {
+  const tb = $('matrix');
+  const rows = R.personen.filter((p) => p.sichtbar && !p.ohne_zeiten);
+  if (!rows.length) return zeileMeldung(tb, 16, 'Keine Stunden im gewählten Jahr.');
+  tb.replaceChildren(...rows.map((p) => {
+    const tr = el('tr');
+    const n = el('td', 'zx-name', p.name); n.append(el('span', 'zx-chip', p.firma)); tr.append(n);
+    for (let i = 1; i <= 12; i++) { const v = p['m' + String(i).padStart(2, '0')]; tr.append(el('td', v === 0 ? 'zx-muted' : null, v == null ? '' : ganz(v))); }
+    tr.append(el('td', 'zx-strong', ganz(p.ist)), el('td', 'zx-muted', p.soll == null ? '' : ganz(p.soll)), el('td', 'zx-strong ' + (p.saldo > 0.5 ? 'zx-ok' : p.saldo < -0.5 ? 'zx-bad' : ''), saldoGanz(p.saldo)));
+    return tr;
+  }));
+}
+
+function urlaub() {
+  const tb = $('urlaub-tb');
+  if (!R.uk.length) return zeileMeldung(tb, 6, 'Kein Urlaubskonto verfügbar.');
+  tb.replaceChildren(...R.uk.map((p) => {
+    const tr = el('tr');
+    const n = el('td', 'zx-name', p.name); n.append(el('span', 'zx-chip', p.firma));
+    const gesamt = (p.anspruch || 0) + (p.uebertrag || 0) + (p.anpassungen || 0);
+    const bar = el('td', 'zx-l'); const pr = el('div', 'zx-progress'); const fi = el('div'); fi.style.width = (gesamt ? Math.min(100, (p.verbraucht || 0) / gesamt * 100) : 0) + '%'; pr.append(fi); bar.append(pr);
+    tr.append(n, el('td', null, zahl(p.anspruch)), el('td', null, zahl(p.uebertrag)), el('td', null, zahl(p.verbraucht)), el('td', 'zx-strong' + (p.verbleibend < 0 ? ' zx-bad' : ''), zahl(p.verbleibend)), bar);
+    return tr;
+  }));
+  const tb2 = $('abw-tb');
+  if (!R.abwRows.length) return zeileMeldung(tb2, 4, 'Keine genehmigten Abwesenheiten im gewählten Jahr.');
+  tb2.replaceChildren(...R.abwRows.map((a) => {
+    const tr = el('tr');
+    const n = el('td', 'zx-name', a.name); n.append(el('span', 'zx-chip', a.firma));
+    tr.append(n, el('td', 'zx-l', datum(a.start)), el('td', 'zx-l', datum(a.ende)), el('td', null, zahl(a.arbeitstage)));
+    return tr;
+  }));
+}
+
+async function speichern(id, row) {
+  const { error } = await sb.from('st_einstellungen').upsert({ id, ...row, geaendert: new Date().toISOString() });
+  $('nicht-gespeichert').hidden = !error;
+  if (!error) {
+    const i = D.einst.findIndex((r) => r.id === id);
+    const neu = { ...(i >= 0 ? D.einst[i] : {}), id, ...row };
+    if (i >= 0) D.einst[i] = neu; else D.einst.push(neu);
+    zeichne(true);
+  }
+}
+
+function einstellungen() {
+  $('nur-lesen').hidden = ADMIN;
+  const inpS = $('standard');
+  if (document.activeElement !== inpS) inpS.value = String(R.hStandard);
+  inpS.disabled = !ADMIN;
+  inpS.onchange = () => {
+    const v = Number(String(inpS.value).replace(',', '.'));
+    if (!(v > 0 && v <= 16)) { inpS.value = String(R.hStandard); return; }
+    speichern('standard', { firma: null, name: 'Standard', sichtbar: true, std_tag: v });
+  };
+  const box = $('einst-liste');
+  const a = document.activeElement;
+  if (a && box.contains(a) && a.tagName === 'INPUT' && a.type === 'number') return;
+  const rows = R.personen.slice().sort((x, y) => (x.sichtbar === y.sichtbar ? (x.firma_id === y.firma_id ? String(x.name).localeCompare(String(y.name)) : x.firma_id < y.firma_id ? -1 : 1) : x.sichtbar ? -1 : 1));
+  if (!rows.length) return platz(box, 'Keine Mitarbeiter gefunden.');
+  box.replaceChildren(...rows.map((p) => {
+    const row = el('div', 'zx-set-row' + (p.sichtbar ? '' : ' is-off'));
+    const info = el('div');
+    const nm = el('div', 'zx-person-name', p.name); nm.append(el('span', 'zx-chip', p.firma));
+    info.append(nm, el('div', 'zx-person-sub', [p.position, p.ohne_zeiten ? 'keine Zeiten im Jahr' : ganz(p.ist) + ' h erfasst', !p.aktiv_im_verzeichnis ? 'nicht mehr im Verzeichnis' : null].filter(Boolean).join(' · ')));
+    const sw = el('label', 'zx-switch'); const cb = el('input'); cb.type = 'checkbox'; cb.checked = p.sichtbar; cb.disabled = !ADMIN; cb.setAttribute('aria-label', p.name + ' im Dashboard anzeigen'); sw.append(cb, el('span'));
+    const hrs = el('label', 'zx-hours'); const inp = el('input'); inp.type = 'number'; inp.min = '0'; inp.max = '16'; inp.step = '0.5'; inp.inputMode = 'decimal'; inp.disabled = !ADMIN; inp.placeholder = zahl(R.hStandard); inp.value = p.std_tag_eigen == null ? '' : String(p.std_tag_eigen); inp.setAttribute('aria-label', 'Soll Stunden je Tag für ' + p.name);
+    hrs.append(inp, document.createTextNode('Std./Tag'));
+    const aktuell = () => { const r = R.setz.get(p.key) || {}; return { firma: p.firma_id, name: p.name, sichtbar: r.sichtbar !== false, std_tag: Number(r.std_tag) > 0 ? Number(r.std_tag) : null }; };
+    cb.addEventListener('change', () => { row.classList.toggle('is-off', !cb.checked); speichern(p.key, { ...aktuell(), sichtbar: cb.checked }); });
+    inp.addEventListener('change', () => {
+      const raw = String(inp.value).trim().replace(',', '.');
+      const v = raw === '' ? null : Number(raw);
+      if (v != null && !(v > 0 && v <= 16)) { inp.value = p.std_tag_eigen == null ? '' : String(p.std_tag_eigen); return; }
+      speichern(p.key, { ...aktuell(), std_tag: v });
+    });
+    row.append(info, sw, hrs);
+    return row;
+  }));
+}
+
+function zeichne(ohneEinstellungsListe) {
+  R = rechne();
+  const k = R.kpi;
+  $('lead-jahr').textContent = String(P.jahr);
+  $('lead-ist').textContent = ganz(k.ist);
+  $('lead-ueber').textContent = ganz(k.ueber);
+  $('lead-minus').textContent = ganz(Math.abs(k.minus));
+  $('kpi-ist').textContent = ganz(k.ist);
+  $('kpi-ueber').textContent = k.ueber ? '+' + ganz(k.ueber) : '0';
+  $('kpi-minus').textContent = k.minus ? '−' + ganz(Math.abs(k.minus)) : '0';
+  $('kpi-ueber-n').textContent = ganz(k.n_ueber);
+  $('kpi-minus-n').textContent = ganz(k.n_minus);
+  $('kpi-saldo').textContent = saldoGanz(k.saldo);
+  $('kpi-abw').textContent = zahl(k.abw_tage);
+  $('kpi-ma').textContent = ganz(k.personen);
+  $('kpi-aus').textContent = ganz(k.ausgeblendet);
+  chartStunden(); chartSaldo();
+  rangliste($('top-ueber'), 'ueber', 'var(--ok)');
+  rangliste($('top-minus'), 'minus', 'var(--bad)');
+  karten(); matrix(); urlaub();
+  einstellungen();
+}
+
+// ---------- Laden ----------
+async function lade() {
+  const [st, ma, ab, ei, sy] = await Promise.all([
+    sb.from('st_stunden').select('firma,monat,employee_id,ist,genehmigt,tage').eq('jahr', P.jahr),
+    sb.from('st_mitarbeiter').select('*'),
+    sb.from('st_abwesenheit').select('*').eq('jahr', P.jahr),
+    sb.from('st_einstellungen').select('*'),
+    sb.from('st_sync').select('*')
+  ]);
+  const err = [st, ma, ab, ei, sy].find((r) => r.error);
+  if (err) throw err.error;
+  D.stunden = st.data; D.ma = ma.data; D.abw = ab.data; D.einst = ei.data; D.sync = sy.data;
+  const stand = D.sync.map((s) => s.stand).filter(Boolean).sort()[0];
+  $('sync').textContent = stand ? 'Stand Structivio: ' + new Date(stand).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' }) : 'Noch kein Abgleich mit Structivio';
+  zeichne();
+}
+
+// ---------- Bedienung ----------
+function setFirma() { document.querySelectorAll('.zx-firma').forEach((b) => { b.classList.toggle('is-on', b.dataset.firma === P.firma); b.setAttribute('aria-pressed', String(b.dataset.firma === P.firma)); }); }
+document.querySelectorAll('.zx-firma').forEach((b) => b.addEventListener('click', () => { P.firma = b.dataset.firma; store.set('firma', P.firma); setFirma(); zeichne(); }));
+const sel = $('jahr-wahl');
+for (let y = 2025; y <= Math.max(jetztJahr, 2026); y++) sel.append(new Option(String(y), String(y)));
+sel.value = String(P.jahr);
+sel.onchange = () => { P.jahr = Number(sel.value); store.set('jahr', String(P.jahr)); lade().catch(fehler); };
+const panes = () => Array.from(document.querySelectorAll('.zx-pane'));
+function zeige(id) {
+  const ids = panes().map((p) => p.id);
+  if (!ids.includes(id)) id = ids[0];
+  panes().forEach((p) => { p.hidden = p.id !== id; });
+  document.querySelectorAll('.zx-tab').forEach((b) => { b.classList.toggle('is-on', b.dataset.tab === id); b.setAttribute('aria-selected', String(b.dataset.tab === id)); });
+  if (location.hash !== '#' + id) history.replaceState(null, '', '#' + id);
+  if (R && id === 'uebersicht') { chartStunden(); chartSaldo(); }
+  if (R && id === 'mitarbeiter') karten();
+}
+document.querySelectorAll('.zx-tab').forEach((b) => b.addEventListener('click', () => zeige(b.dataset.tab)));
+let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (R) { chartStunden(); chartSaldo(); } }, 150); });
+function fehler(e) { console.error(e); $('sync').textContent = 'Daten konnten nicht geladen werden.'; }
+
+// ---------- Zugang ----------
+(async () => {
+  try {
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) return deny();
+    const { data: ok, error } = await sb.rpc('portal_has_app', { p_app: 'stunden' });
+    if (error || !ok) return deny('Für diese Seite hast du noch keinen Zugang. Bitte frag Vasyl, ob er dich freischaltet.');
+    const adm = await sb.rpc('portal_is_admin');
+    ADMIN = !adm.error && adm.data === true;
+    $('gate').remove(); document.body.classList.remove('wait'); $('app').hidden = false;
+    setFirma();
+    zeige((location.hash || '').replace('#', '') || 'uebersicht');
+    await lade();
+  } catch (e) { deny('Die Seite konnte nicht geladen werden. Bitte später noch einmal versuchen.'); console.error(e); }
+})();
+})();
+</script>
+</body>
+</html>
