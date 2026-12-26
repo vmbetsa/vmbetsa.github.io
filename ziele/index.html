@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ziele</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0f1419">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<style>
+/* IDEA Horizont: jedes Ziel liegt auf einer Linie zwischen gestern und morgen.
+   Der Balken zeigt, wie weit du bist, die feine Messinglinie, wie weit die Zeit ist.
+   COLOUR Nachtblau Grund wie das Portal, Messing für heute, Bereichsfarben als Akzent. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f1ea,#0f1419);--card:light-dark(#ffffff,#161e27);--card2:light-dark(#faf8f3,#1b2530);
+--ink:light-dark(#151a21,#eef1f4);--mut:light-dark(#5b6470,#93a0ad);--line:light-dark(#e2ddd2,#25303c);
+--brass:light-dark(#9a7414,#d6b04a);--brass2:light-dark(#f3e8c8,#3a3220);
+--ok:light-dark(#2f7d4f,#5cc98b);--warn:light-dark(#b8430f,#f08a5a);--track:light-dark(#ece7dc,#222c37)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,Inter,sans-serif;line-height:1.15;margin:0;font-weight:600}
+button,input,select,textarea{font:inherit;color:inherit}
+[hidden]{display:none!important}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+#gate{position:fixed;inset:0;display:grid;place-items:center;padding:24px;background:var(--bg);z-index:50}
+#gate .box{max-width:400px;text-align:center}
+#gate h2{font-size:26px;margin-bottom:8px}#gate p{color:var(--mut);margin:0 0 18px}
+#gate a{display:inline-block;padding:12px 20px;border-radius:12px;background:var(--brass);color:#14110a;text-decoration:none;font-weight:600}
+body.wait #gate .box{visibility:hidden}
+
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid var(--line)}
+.top a{font-size:14px;color:var(--mut);text-decoration:none}.top a:hover{color:var(--ink)}
+.top .st{font-size:13px;color:var(--mut)}
+.wrap{max-width:1180px;margin:0 auto;padding:28px 20px 90px}
+.hero{display:grid;gap:10px;margin-bottom:22px}
+.hero h1{font-size:clamp(30px,4.4vw,44px);font-weight:700}
+.lead{margin:0;color:var(--mut);max-width:64ch}.lead b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+
+/* Horizontlinie */
+.hz{position:relative;display:grid;grid-template-columns:1fr 1fr;margin:8px 0 4px;height:46px}
+.hz::before{content:"";position:absolute;left:6px;right:6px;top:11px;height:2px;background:linear-gradient(90deg,var(--line),var(--brass) 50%,var(--line))}
+.hz span{position:absolute;top:0;transform:translateX(-50%);display:grid;justify-items:center;gap:4px;font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums}
+.hz span::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--bg);border:2px solid var(--line);margin-top:5px}
+.hz span.now{color:var(--ink);font-weight:600}.hz span.now::before{width:20px;height:20px;margin-top:1px;margin-bottom:-4px;border:4px solid var(--brass);background:var(--bg)}
+.hz span:first-child{transform:none;justify-items:start}.hz span:last-child{transform:none;justify-items:end}
+
+.tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);margin-bottom:24px;scrollbar-width:none;position:sticky;top:0;background:var(--bg);z-index:5}
+.tabs button{flex:none;border:0;background:transparent;color:var(--mut);padding:12px 14px;border-bottom:2px solid transparent;cursor:pointer;white-space:nowrap;font-size:15px}
+.tabs button.on{color:var(--ink);border-bottom-color:var(--brass);font-weight:600}
+.pane{display:grid;gap:22px}
+
+.btn{min-height:42px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:600;display:inline-flex;align-items:center;gap:8px;justify-content:center}
+.btn:hover{border-color:var(--mut)}
+.btn.pri{background:var(--brass);border-color:var(--brass);color:#14110a}
+.btn.ghost{background:transparent}
+.btn.sm{min-height:34px;padding:0 12px;font-size:14px;border-radius:8px}
+.btn.icon{width:38px;padding:0}
+.btn:disabled{opacity:.5;cursor:default}
+input,select,textarea{min-height:42px;width:100%;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card2);font-size:15px}
+textarea{resize:vertical;min-height:84px;line-height:1.5}
+label.f{display:block;font-size:13px;color:var(--mut);margin:12px 0 5px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.sp{flex:1}
+.muted{color:var(--mut)}.small{font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+.card h2{font-size:19px}
+.note{font-size:14px;color:var(--mut);margin:4px 0 14px}
+.empty{border:1px dashed var(--line);border-radius:16px;padding:34px 24px;text-align:center;color:var(--mut)}
+.empty h3{color:var(--ink);font-size:19px;margin-bottom:6px}
+
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,calc(50% - 7px)),1fr));gap:14px}
+@media(max-width:600px){.kpi .n{font-size:28px}.kpi .u{display:none}.hz span.y1{display:none}}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.kpi h3{font:500 13px Inter,sans-serif;color:var(--mut)}
+.kpi .n{display:block;font:700 34px/1.1 Outfit,sans-serif;font-variant-numeric:tabular-nums;margin-top:6px}
+.kpi .u{font-size:13px;color:var(--mut);margin-top:2px}
+.kpi.main{background:linear-gradient(135deg,var(--brass2),var(--card) 70%);border-color:color-mix(in srgb,var(--brass) 40%,var(--line))}
+
+.banner{display:flex;gap:14px;align-items:center;flex-wrap:wrap;border:1px solid color-mix(in srgb,var(--brass) 45%,var(--line));background:var(--brass2);border-radius:14px;padding:14px 18px}
+.banner p{margin:0;flex:1;min-width:220px}
+
+.grp{display:grid;gap:12px}
+.grp > header{display:flex;align-items:center;gap:10px}
+.grp > header h2{font-size:18px}
+.dot{width:12px;height:12px;border-radius:4px;background:var(--c,var(--brass));flex:none}
+.goals{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr));gap:14px}
+.goal{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;display:grid;gap:12px;position:relative;cursor:pointer;transition:border-color .15s,transform .15s}
+.goal:hover{border-color:color-mix(in srgb,var(--c,var(--brass)) 55%,var(--line));transform:translateY(-2px)}
+.goal .hd{display:flex;gap:12px;align-items:flex-start;justify-content:space-between}
+.goal .bl{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--mut);margin-bottom:6px}.goal .bl .dot{width:8px;height:8px;border-radius:3px}
+.goal h3{font-size:17px;font-weight:600;overflow-wrap:anywhere}
+.goal .p{font:700 30px/1 Outfit,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.goal .p small{font-size:16px;color:var(--mut);font-weight:500}
+.goal .meta{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--mut);flex-wrap:wrap}
+.bar{position:relative;height:10px;border-radius:6px;background:var(--track)}
+.bar i{position:absolute;inset:0 auto 0 0;border-radius:6px;background:var(--c,var(--brass));transition:width .4s}
+.bar b{position:absolute;top:-5px;bottom:-5px;width:2px;background:var(--ink);opacity:.55;border-radius:2px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px;border:1px solid var(--line);white-space:nowrap}
+.pill.ok{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 40%,var(--line))}
+.pill.warn{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 40%,var(--line))}
+.pill.done{background:var(--ok);border-color:var(--ok);color:#06130b}
+.pill.open{color:var(--mut)}
+.spark{height:34px;width:100%;display:block}
+
+/* Monatscheck */
+.mbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.mbar h2{font-size:24px;min-width:200px;text-align:center}
+.chk{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 92px;gap:18px;align-items:center}
+.chk.dirty{border-color:var(--brass)}
+.chk h3{font-size:16px;font-weight:600}
+.chk .sub{font-size:13px;color:var(--mut);margin-top:3px}
+.chk .val{display:grid;gap:8px}
+.chk .val .in{display:flex;align-items:center;gap:8px}.chk .val .in input{max-width:180px}
+.chk .val textarea{min-height:42px;height:42px;font-size:14px}
+.chk .pv{text-align:right;font:700 26px/1 Outfit,sans-serif;font-variant-numeric:tabular-nums}
+.chk .pv small{display:block;font:500 12px Inter,sans-serif;color:var(--mut);margin-top:6px}
+.steps{display:grid;gap:4px}
+.steps label{display:flex;gap:10px;align-items:center;font-size:14px;cursor:pointer;min-height:32px}
+.steps input{width:18px;height:18px;min-height:0;flex:none}
+input[type=range]{padding:0;min-height:30px;accent-color:var(--brass);background:none;border:0}
+@media(max-width:720px){.chk{grid-template-columns:1fr auto}.chk .val{grid-column:1/-1;grid-row:2}}
+.savebar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--brass);border-radius:14px;padding:10px 10px 10px 18px;box-shadow:0 14px 40px rgb(0 0 0/.35);z-index:20;width:max-content;max-width:calc(100% - 24px)}
+
+/* Fünf Jahre */
+.yrbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.yrbar h2{font-size:24px}
+.five{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.five > header{display:flex;align-items:center;gap:10px;padding:16px 20px;border-bottom:1px solid var(--line);background:var(--card2)}
+.five > header h2{font-size:19px}
+.cols{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.col{padding:18px 20px;border-left:1px solid var(--line);display:grid;gap:12px;align-content:start}
+.col:first-child{border-left:0}
+.col.now{background:color-mix(in srgb,var(--brass2) 55%,transparent)}
+.col h3{font:600 15px Outfit,sans-serif;display:flex;align-items:baseline;gap:8px;justify-content:space-between}
+.col h3 span{font:500 13px Inter,sans-serif;color:var(--mut);font-variant-numeric:tabular-nums}
+.blk{display:grid;gap:4px}
+.blk .lb{font-size:12px;color:var(--mut)}
+.blk .tx{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}
+.blk .tx.none{color:var(--mut);font-style:italic}
+.blk textarea{min-height:70px;font-size:14px}
+.rate{display:grid;gap:4px;border-top:1px dashed var(--line);padding-top:10px}
+.rate .rv{display:flex;justify-content:space-between;font-size:13px}.rate .rv b{font-variant-numeric:tabular-nums}
+@media(max-width:980px){.cols{grid-template-columns:repeat(2,minmax(0,1fr))}.col:nth-child(3){border-left:0}.col:nth-child(n+3){border-top:1px solid var(--line)}}
+@media(max-width:600px){.cols{grid-template-columns:1fr}.col{border-left:0;border-top:1px solid var(--line)}.col:first-child{border-top:0}}
+.saved{font-size:12px;color:var(--ok);opacity:0;transition:opacity .3s}.saved.on{opacity:1}
+
+/* Ziele verwalten */
+.list{display:grid;gap:8px}
+.li{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.li .t{flex:1 1 140px;overflow-wrap:break-word}.li .t small{display:block;color:var(--mut);font-size:13px}
+.seg{display:inline-flex;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px}
+.seg button{border:0;background:transparent;color:var(--mut);font-size:14px;padding:6px 14px;border-radius:999px;cursor:pointer}
+.seg button.on{background:var(--ink);color:var(--bg);font-weight:600}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:0 14px}
+.colors{display:flex;gap:8px;flex-wrap:wrap}
+.colors button{width:30px;height:30px;border-radius:8px;border:2px solid transparent;cursor:pointer}
+.colors button.on{border-color:var(--ink)}
+
+dialog{border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink);padding:0;width:min(640px,calc(100% - 24px));max-height:calc(100dvh - 40px)}
+dialog::backdrop{background:rgb(5 8 12/.6)}
+dialog form{padding:22px}
+dialog h2{font-size:22px;margin-bottom:4px}
+.dlgfoot{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px;align-items:center}
+.hist{display:grid;gap:6px;margin-top:8px;font-size:14px}
+.hist div{display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding-top:6px}
+
+/* Daten */
+.drop{border:2px dashed var(--line);border-radius:16px;padding:30px;text-align:center;cursor:pointer;transition:border-color .15s}
+.drop:hover,.drop.over{border-color:var(--brass)}
+.prev{overflow:auto;border:1px solid var(--line);border-radius:12px;max-height:340px}
+.prev table{border-collapse:collapse;font-size:13px;min-width:100%}
+.prev td,.prev th{padding:6px 10px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);text-align:left;vertical-align:top;max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prev th{background:var(--card2);position:sticky;top:0}
+.prev th select{min-height:32px;font-size:13px;padding:2px 6px;min-width:150px}
+.prev tr.hdr td{color:var(--mut);font-style:italic}
+.msg{font-size:14px;min-height:20px;color:var(--mut)}.msg.err{color:var(--warn)}.msg.ok{color:var(--ok)}
+.toast{position:fixed;right:18px;bottom:18px;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;z-index:60;opacity:0;transform:translateY(8px);transition:.25s;pointer-events:none}
+.toast.on{opacity:1;transform:none}
+</style>
+</head>
+<body class="wait">
+<div id="gate"><div class="box"><h2>Ziele</h2><p id="gate-msg">Bitte melde dich im Portal „Apps von Vasyl“ an, um diese Seite zu öffnen.</p><a href="https://vmbetsa.github.io/">Zum Portal</a></div></div>
+
+<div id="app" hidden>
+<div class="top"><a href="https://vmbetsa.github.io/">← Apps von Vasyl</a><span class="st" id="st">Nur für dich sichtbar</span></div>
+<main class="wrap">
+  <section class="hero">
+    <h1 id="heroTitle">Ziele</h1>
+    <p class="lead" id="heroLead"></p>
+    <div class="hz" id="hz" aria-hidden="true"></div>
+  </section>
+  <nav class="tabs" role="tablist">
+    <button data-tab="ueberblick" class="on">Überblick</button>
+    <button data-tab="check">Monatscheck</button>
+    <button data-tab="fuenf">Fünf Jahre</button>
+    <button data-tab="ziele">Ziele und Bereiche</button>
+    <button data-tab="daten">Import und Export</button>
+  </nav>
+
+  <section class="pane" id="p-ueberblick"></section>
+  <section class="pane" id="p-check" hidden></section>
+  <section class="pane" id="p-fuenf" hidden></section>
+  <section class="pane" id="p-ziele" hidden></section>
+  <section class="pane" id="p-daten" hidden></section>
+</main>
+</div>
+
+<dialog id="dlgZiel"><form method="dialog" id="fZiel" novalidate></form></dialog>
+<dialog id="dlgBereich"><form method="dialog" id="fBereich" novalidate></form></dialog>
+<div class="savebar" id="savebar" hidden><span id="saveTxt"></span><button class="btn pri sm" id="saveAll" type="button">Speichern</button></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(()=>{
+const sb=window.supabase.createClient('https://ladedtlgqknszotcgvfq.supabase.co','sb_publishable_Fw2P9xngH8KdxYDIjCU9zQ_dVsVIt-o');
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MON=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+const COLORS=['#d6b04a','#e0708f','#6fa8e0','#5cc98b','#b38cf0','#f08a5a','#4fc4c4','#9aa6b2'];
+const nf=new Intl.NumberFormat('de-DE',{maximumFractionDigits:2});
+const fmt=v=>v==null||v===''?'':nf.format(+v);
+const today=new Date();
+const ym=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-01`;
+const parseD=s=>{const [y,m,d]=String(s).slice(0,10).split('-').map(Number);return new Date(y,m-1,d||1)};
+const clamp=(v,a=0,b=100)=>Math.max(a,Math.min(b,v));
+const num=v=>{if(v==null)return null;const s=String(v).trim().replace(/\s/g,'').replace(/\.(?=\d{3}(\D|$))/g,'').replace(',','.').replace(/[^0-9.\-]/g,'');if(s===''||s==='-')return null;const n=parseFloat(s);return isFinite(n)?n:null};
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2400)}
+
+let ME=null, B=[], Z=[], C=[], S=[];
+let TAB='ueberblick', CHECK_M=ym(today), YEAR=today.getMonth()>=10?today.getFullYear():today.getFullYear()-1, ZFILTER='aktiv';
+const dirty=new Map();
+
+/* ---------- Rechnen ---------- */
+const bereich=id=>B.find(b=>b.id===id);
+const colorOf=z=>(bereich(z.bereich_id)||{}).farbe||'#9aa6b2';
+const checksOf=id=>C.filter(c=>c.ziel_id===id).sort((a,b)=>a.monat<b.monat?-1:1);
+function lastCheck(z,upto){const l=checksOf(z.id).filter(c=>!upto||c.monat<=upto);return l[l.length-1]||null}
+function pctOf(z,c){
+  if(!c)return null;
+  if(z.typ==='schaetzung')return c.prozent==null?null:clamp(+c.prozent);
+  if(z.typ==='etappen'){const n=(z.etappen||[]).length;if(!n||!c.etappen_erledigt)return null;const d=(c.etappen_erledigt||[]).length;return clamp(d/n*100)}
+  if(c.wert==null||z.zielwert==null)return c.prozent==null?null:clamp(+c.prozent);
+  const s=z.startwert==null?0:+z.startwert,t=+z.zielwert,w=+c.wert;
+  if(t===s)return w>=t?100:0;
+  return clamp((w-s)/(t-s)*100);
+}
+function timeOf(z,at=today){const s=parseD(z.start_datum),e=parseD(z.ziel_datum);e.setHours(23,59);if(e<=s)return 1;return clamp((at-s)/(e-s),0,1)}
+function stateOf(z,p,t){
+  if(z.status==='erreicht'||p>=100)return['Erreicht','done'];
+  if(z.status==='verworfen')return['Verworfen','open'];
+  if(p==null)return['Noch kein Check','open'];
+  return p>=t*100-5?['Im Plan','ok']:['Hinten','warn'];
+}
+const pctTxt=p=>p==null?'–':Math.round(p);
+
+/* ---------- Laden ---------- */
+async function lade(){
+  const [b,z,c,s]=await Promise.all([
+    sb.from('zl_bereiche').select('*').order('sort').order('created_at'),
+    sb.from('zl_ziele').select('*').order('sort').order('created_at'),
+    sb.from('zl_checks').select('*').order('monat'),
+    sb.from('zl_stichtage').select('*').order('jahr')]);
+  for(const r of [b,z,c,s])if(r.error)throw r.error;
+  B=b.data;Z=z.data;C=c.data;S=s.data;
+  render();
+}
+function render(){hero();({ueberblick:rUeberblick,check:rCheck,fuenf:rFuenf,ziele:rZiele,daten:rDaten})[TAB]()}
+
+function hero(){
+  const y=today.getFullYear(), akt=Z.filter(z=>z.status==='aktiv'&&z.horizont==='jahr');
+  const ps=akt.map(z=>pctOf(z,lastCheck(z))).filter(p=>p!=null);
+  const avg=ps.length?ps.reduce((a,b)=>a+b,0)/ps.length:null;
+  const yt=Math.round((today-new Date(y,0,1))/(new Date(y+1,0,1)-new Date(y,0,1))*100);
+  $('heroTitle').textContent=`Ziele ${YEAR}`;
+  $('heroLead').innerHTML=Z.length
+    ?`Im Schnitt <b>${avg==null?'noch kein Check':Math.round(avg)+' %'}</b> deiner Jahresziele erreicht, <b>${yt} %</b> des Jahres ${y} sind vorbei.`
+    :'Schau zum Stichtag fünf Jahre zurück und fünf voraus, und prüf einmal im Monat, wie weit du bist.';
+  $('hz').innerHTML=`<span style="left:6px">${YEAR-5}</span><span class="y1" style="left:40%">${YEAR-1}</span><span class="now" style="left:50%">Heute · ${YEAR}</span><span style="left:auto;right:6px">${YEAR+5}</span>`;
+}
+
+/* ---------- Überblick ---------- */
+function rUeberblick(){
+  const p=$('p-ueberblick');
+  if(!B.length&&!Z.length){p.innerHTML=`<div class="empty"><h3>Noch keine Ziele</h3><p>Leg zuerst deine Bereiche an, zum Beispiel Familie, Gesundheit, Firmen, Finanzen. Oder importier deine Excel Datei.</p>
+    <div class="row" style="justify-content:center;margin-top:14px"><button class="btn pri" data-go="ziele">Bereiche anlegen</button><button class="btn" data-go="daten">Excel importieren</button></div></div>`;return}
+  const akt=Z.filter(z=>z.status!=='verworfen');
+  const info=akt.map(z=>{const c=lastCheck(z),pc=pctOf(z,c),t=timeOf(z);return{z,c,p:pc,t,s:stateOf(z,pc,t)}});
+  const jahr=info.filter(i=>i.z.horizont==='jahr'&&i.z.status==='aktiv');
+  const ps=jahr.map(i=>i.p).filter(x=>x!=null);
+  const avg=ps.length?Math.round(ps.reduce((a,b)=>a+b,0)/ps.length):null;
+  const cnt=k=>info.filter(i=>i.s[1]===k).length;
+  const fehlt=Z.filter(z=>z.status==='aktiv'&&!C.some(c=>c.ziel_id===z.id&&c.monat===ym(today))).length;
+  let h=`<div class="kpis">
+    <div class="kpi main"><h3>Jahresziele im Schnitt</h3><span class="n">${avg==null?'–':avg+' %'}</span><div class="u">${jahr.length} aktive Jahresziele</div></div>
+    <div class="kpi"><h3>Im Plan</h3><span class="n" style="color:var(--ok)">${cnt('ok')}</span><div class="u">Fortschritt hält mit der Zeit mit</div></div>
+    <div class="kpi"><h3>Hinten</h3><span class="n" style="color:var(--warn)">${cnt('warn')}</span><div class="u">Fortschritt unter der Zeitlinie</div></div>
+    <div class="kpi"><h3>Erreicht</h3><span class="n">${cnt('done')}</span><div class="u">${cnt('open')} ohne Check</div></div></div>`;
+  if(fehlt)h+=`<div class="banner"><p><b>Monatscheck ${MON[today.getMonth()]}</b> fehlt noch für ${fehlt} ${fehlt===1?'Ziel':'Ziele'}.</p><button class="btn pri" data-go="check">Jetzt eintragen</button></div>`;
+  const ord=z=>{const i=B.findIndex(b=>b.id===z.bereich_id);return i<0?999:i};
+  for(const hz of [['jahr','Jahresziele'],['5jahre','Fünf Jahres Ziele']]){
+    const items=info.filter(i=>i.z.horizont===hz[0]).sort((x,y)=>ord(x.z)-ord(y.z));
+    if(!items.length)continue;
+    h+=`<div class="grp"><header><h2 style="font-size:22px">${hz[1]}</h2><span class="muted small">${items.length}</span></header><div class="goals">${items.map(card).join('')}</div></div>`;
+  }
+  if(!Z.length)h+=`<div class="empty"><h3>Bereiche stehen, jetzt fehlen die Ziele</h3><p>Leg unter „Ziele und Bereiche“ dein erstes Ziel an.</p><div class="row" style="justify-content:center;margin-top:14px"><button class="btn pri" data-new-ziel>Ziel anlegen</button></div></div>`;
+  p.innerHTML=h;
+}
+function card(i){
+  const {z,c,p,t,s}=i, cl=colorOf(z);
+  const ends=parseD(z.ziel_datum);
+  let det='';
+  if(z.typ==='zahl'&&c&&c.wert!=null)det=`${fmt(c.wert)} von ${fmt(z.zielwert)} ${esc(z.einheit||'')}`;
+  else if(z.typ==='etappen')det=`${(c&&c.etappen_erledigt||[]).length} von ${(z.etappen||[]).length} Etappen`;
+  else if(c)det='eigene Einschätzung';
+  return `<article class="goal" style="--c:${esc(cl)}" data-edit="${z.id}" tabindex="0">
+    <div class="hd"><div><div class="bl"><span class="dot"></span>${esc((bereich(z.bereich_id)||{}).name||'Ohne Bereich')}</div><h3>${esc(z.titel)}</h3></div><div class="p">${pctTxt(p)}<small> %</small></div></div>
+    <div class="bar" title="Balken: erreicht. Linie: vergangene Zeit"><i style="width:${p||0}%"></i><b style="left:calc(${Math.round(t*100)}% - 1px)"></b></div>
+    ${spark(z)}
+    <div class="meta"><span class="pill ${s[1]}">${s[0]}</span><span>${det}</span><span>bis ${MON[ends.getMonth()].slice(0,3)} ${ends.getFullYear()}</span></div>
+  </article>`;
+}
+function spark(z){
+  const l=checksOf(z.id).map(c=>({m:c.monat,p:pctOf(z,c)})).filter(x=>x.p!=null);
+  if(l.length<2)return '';
+  const W=300,H=34,s=parseD(z.start_datum),e=parseD(z.ziel_datum),span=Math.max(1,e-s);
+  const X=m=>clamp((parseD(m)-s)/span,0,1)*W, Y=p=>H-2-(p/100)*(H-4);
+  const d=l.map((x,i)=>(i?'L':'M')+X(x.m).toFixed(1)+' '+Y(x.p).toFixed(1)).join(' ');
+  return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path d="M0 ${H-2} L${W} 2" stroke="var(--line)" stroke-dasharray="3 4" fill="none"/><path d="${d}" stroke="var(--c)" stroke-width="2" fill="none" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`;
+}
+
+/* ---------- Monatscheck ---------- */
+function rCheck(){
+  const p=$('p-check'), m=parseD(CHECK_M), mEnd=ym(new Date(m.getFullYear(),m.getMonth()+1,1));
+  const uniq=Z.filter(z=>z.status!=='verworfen'&&z.start_datum<mEnd&&z.ziel_datum>=CHECK_M);
+  let h=`<div class="mbar"><button class="btn icon" data-mon="-1" aria-label="Vormonat">‹</button><h2>${MON[m.getMonth()]} ${m.getFullYear()}</h2><button class="btn icon" data-mon="1" aria-label="Nächster Monat" ${CHECK_M>=ym(today)?'disabled':''}>›</button>
+    <span class="sp"></span><span class="muted small">Trag den Stand am Monatsende ein. Leere Felder werden nicht gespeichert.</span></div>`;
+  if(!uniq.length){p.innerHTML=h+`<div class="empty"><h3>Für diesen Monat gibt es keine laufenden Ziele</h3></div>`;return}
+  for(const b of [...B,null]){
+    const items=uniq.filter(z=>b?z.bereich_id===b.id:!bereich(z.bereich_id));
+    if(!items.length)continue;
+    h+=`<div class="grp" style="--c:${esc(b?b.farbe:'#9aa6b2')}"><header><span class="dot"></span><h2>${esc(b?b.name:'Ohne Bereich')}</h2></header>${items.map(chkRow).join('')}</div>`;
+  }
+  p.innerHTML=h;
+}
+function curFor(z){
+  const k=z.id+'|'+CHECK_M;
+  if(dirty.has(k))return dirty.get(k);
+  const c=C.find(x=>x.ziel_id===z.id&&x.monat===CHECK_M);
+  return c?{...c}:{ziel_id:z.id,monat:CHECK_M,wert:null,prozent:null,etappen_erledigt:null,notiz:null,_neu:true};
+}
+function chkRow(z){
+  const c=curFor(z), prev=lastCheck(z,ym(new Date(parseD(CHECK_M).getFullYear(),parseD(CHECK_M).getMonth()-1,1)));
+  const p=pctOf(z,c), k=z.id+'|'+CHECK_M;
+  let inp='';
+  if(z.typ==='zahl')inp=`<div class="in"><input inputmode="decimal" data-f="wert" value="${c.wert==null?'':esc(fmt(c.wert))}" placeholder="${prev&&prev.wert!=null?'zuletzt '+esc(fmt(prev.wert)):'Wert'}" aria-label="Wert"><span class="muted small">${esc(z.einheit||'')}</span></div>`;
+  else if(z.typ==='etappen'){const d=c.etappen_erledigt||(prev&&prev.etappen_erledigt)||[];inp=`<div class="steps">${(z.etappen||[]).map((e,i)=>`<label><input type="checkbox" data-step="${i}" ${d.includes(i)?'checked':''}>${esc(e)}</label>`).join('')||'<span class="muted small">Keine Etappen hinterlegt</span>'}</div>`}
+  else{const v=c.prozent??(prev?prev.prozent:0)??0;inp=`<div class="in"><input type="range" min="0" max="100" step="5" data-f="prozent" value="${v}" aria-label="Einschätzung in Prozent"><b style="width:48px;text-align:right">${c.prozent==null?'–':Math.round(v)+' %'}</b></div>`}
+  const sub=z.typ==='zahl'?`von ${fmt(z.startwert??0)} auf ${fmt(z.zielwert)} ${esc(z.einheit||'')}`:z.typ==='etappen'?`${(z.etappen||[]).length} Etappen`:'eigene Einschätzung in Prozent';
+  return `<div class="chk${dirty.has(k)?' dirty':''}" data-z="${z.id}">
+    <div><h3>${esc(z.titel)}</h3><div class="sub">${sub}${prev&&prev.monat!==CHECK_M?` · zuletzt ${pctTxt(pctOf(z,prev))} % im ${MON[parseD(prev.monat).getMonth()]}`:''}</div></div>
+    <div class="val">${inp}<textarea data-f="notiz" placeholder="Notiz zum Monat (optional)" aria-label="Notiz">${esc(c.notiz||'')}</textarea></div>
+    <div class="pv">${pctTxt(p)} %<small>${Math.round(timeOf(z,new Date(parseD(CHECK_M).getFullYear(),parseD(CHECK_M).getMonth()+1,0))*100)} % Zeit</small></div></div>`;
+}
+function markDirty(row){
+  const z=Z.find(x=>x.id===row.dataset.z), c=curFor(z), k=z.id+'|'+CHECK_M;
+  row.querySelectorAll('[data-f]').forEach(el=>{const f=el.dataset.f;c[f]=f==='notiz'?(el.value.trim()||null):f==='wert'?num(el.value):+el.value});
+  if(z.typ==='etappen')c.etappen_erledigt=[...row.querySelectorAll('[data-step]:checked')].map(x=>+x.dataset.step);
+  dirty.set(k,c);row.classList.add('dirty');
+  const pv=row.querySelector('.pv');pv.firstChild.textContent=pctTxt(pctOf(z,c))+' %';
+  const rb=row.querySelector('input[type=range]+b');if(rb)rb.textContent=Math.round(c.prozent)+' %';
+  savebar();
+}
+function savebar(){const n=dirty.size;$('savebar').hidden=!n;$('saveTxt').textContent=`${n} ${n===1?'Änderung':'Änderungen'} nicht gespeichert`}
+$('saveAll').addEventListener('click',async()=>{
+  const rows=[...dirty.values()].filter(c=>c.wert!=null||c.prozent!=null||(c.etappen_erledigt&&c.etappen_erledigt.length)||c.notiz)
+    .map(c=>({ziel_id:c.ziel_id,monat:c.monat,wert:c.wert,prozent:c.prozent,etappen_erledigt:c.etappen_erledigt,notiz:c.notiz}));
+  $('saveAll').disabled=true;
+  const {data,error}=rows.length?await sb.from('zl_checks').upsert(rows,{onConflict:'ziel_id,monat'}).select():{data:[]};
+  $('saveAll').disabled=false;
+  if(error){toast('Speichern hat nicht geklappt: '+error.message);return}
+  for(const r of data){const i=C.findIndex(x=>x.id===r.id);if(i>=0)C[i]=r;else C.push(r)}
+  dirty.clear();savebar();toast('Monatscheck gespeichert');render();
+});
+
+/* ---------- Fünf Jahre ---------- */
+const stOf=(bid,y)=>S.find(s=>s.bereich_id===bid&&s.jahr===y);
+function rFuenf(){
+  const p=$('p-fuenf'), Y=YEAR;
+  let h=`<div class="yrbar"><button class="btn icon" data-yr="-1" aria-label="Jahr zurück">‹</button><h2>Stichtag ${Y}</h2><button class="btn icon" data-yr="1" aria-label="Jahr vor">›</button><span class="sp"></span>
+    <span class="muted small">Vergleich mit ${Y-5} und ${Y-1}, Ausblick auf ${Y+1} und ${Y+5}. Änderungen speichern sich beim Verlassen des Feldes.</span></div>`;
+  if(!B.length){p.innerHTML=h+`<div class="empty"><h3>Zuerst Bereiche anlegen</h3><p>Der Rückblick läuft pro Bereich.</p><div class="row" style="justify-content:center;margin-top:14px"><button class="btn pri" data-go="ziele">Bereiche anlegen</button></div></div>`;return}
+  const locked=B.some(b=>(stOf(b.id,Y)||{}).fixiert);
+  h+=`<div class="banner" style="${locked?'':'background:var(--card)'}"><p>${locked?`Der Stichtag ${Y} ist abgeschlossen. Stand und Erwartungen sind eingefroren, damit du sie in fünf Jahren ehrlich vergleichen kannst.`:`Wenn alles drin ist, schließ den Stichtag ${Y} ab. Dann lassen sich die Einträge nicht mehr aus Versehen ändern.`}</p>
+    <button class="btn ${locked?'':'pri'}" data-lock="${locked?0:1}">${locked?'Wieder öffnen':'Stichtag abschließen'}</button></div>`;
+  const tx=(v,ph)=>v?`<div class="tx">${esc(v)}</div>`:`<div class="tx none">${ph}</div>`;
+  for(const b of B){
+    const a5=stOf(b.id,Y-5)||{}, a1=stOf(b.id,Y-1)||{}, n=stOf(b.id,Y)||{}, ro=!!n.fixiert;
+    const ta=(f,ph)=>ro?tx(n[f],'nichts eingetragen'):`<textarea data-st="${b.id}" data-f="${f}" placeholder="${ph}">${esc(n[f]||'')}</textarea>`;
+    const rate=(f,lbl)=>`<div class="rate"><div class="rv"><span>${lbl}</span><b>${n[f]==null?'–':Math.round(n[f])+' %'}</b></div>${ro?'':`<input type="range" min="0" max="100" step="5" value="${n[f]??0}" data-st="${b.id}" data-f="${f}" aria-label="${lbl}">`}</div>`;
+    h+=`<article class="five" style="--c:${esc(b.farbe)}"><header><span class="dot"></span><h2>${esc(b.name)}</h2><span class="sp"></span><span class="saved" id="sv-${b.id}">gespeichert</span></header><div class="cols">
+      <div class="col"><h3>Vor fünf Jahren <span>${Y-5}</span></h3>
+        <div class="blk"><span class="lb">So war es</span>${tx(a5.stand,'nicht erfasst')}</div>
+        <div class="blk"><span class="lb">Erwartet für ${Y}</span>${tx(a5.erwartung_5,'nicht erfasst')}</div>
+        ${rate('bewertung_5','Davon erreicht')}</div>
+      <div class="col"><h3>Letztes Jahr <span>${Y-1}</span></h3>
+        <div class="blk"><span class="lb">So war es</span>${tx(a1.stand,'nicht erfasst')}</div>
+        <div class="blk"><span class="lb">Erwartet für ${Y}</span>${tx(a1.erwartung_1,'nicht erfasst')}</div>
+        ${rate('bewertung_1','Davon erreicht')}</div>
+      <div class="col now"><h3>Heute <span>${Y}</span></h3>
+        <div class="blk"><span class="lb">So ist es</span>${ta('stand','Wo stehst du in diesem Bereich?')}</div>
+        <div class="blk"><span class="lb">Fazit</span>${ta('fazit','Was hat funktioniert, was nicht?')}</div></div>
+      <div class="col"><h3>Ausblick <span>${Y+1} · ${Y+5}</span></h3>
+        <div class="blk"><span class="lb">Erwartung für ${Y+1}</span>${ta('erwartung_1','Was willst du in einem Jahr erreicht haben?')}</div>
+        <div class="blk"><span class="lb">Erwartung für ${Y+5}</span>${ta('erwartung_5','Wo willst du in fünf Jahren stehen?')}</div></div>
+    </div></article>`;
+  }
+  p.innerHTML=h;
+}
+async function saveSt(bid,f,val){
+  const ex=stOf(bid,YEAR);
+  const row={bereich_id:bid,jahr:YEAR,[f]:val,updated_at:new Date().toISOString()};
+  const {data,error}=await sb.from('zl_stichtage').upsert(ex?{...row,id:ex.id}:row,{onConflict:'owner,bereich_id,jahr'}).select().single();
+  if(error){toast('Nicht gespeichert: '+error.message);return}
+  const i=S.findIndex(s=>s.id===data.id);if(i>=0)S[i]=data;else S.push(data);
+  const sv=$('sv-'+bid);if(sv){sv.classList.add('on');setTimeout(()=>sv.classList.remove('on'),1500)}
+}
+
+/* ---------- Ziele und Bereiche ---------- */
+function rZiele(){
+  const p=$('p-ziele');
+  const zs=Z.filter(z=>z.status===ZFILTER);
+  let h=`<div class="card"><div class="row"><div><h2>Bereiche</h2><p class="note" style="margin-bottom:0">Deine Lebens und Firmenbereiche. Der Rückblick über fünf Jahre läuft pro Bereich.</p></div><span class="sp"></span><button class="btn pri" data-new-bereich>Bereich hinzufügen</button></div>
+    <div class="list" style="margin-top:14px">${B.map(b=>`<div class="li" style="--c:${esc(b.farbe)}"><span class="dot"></span><div class="t">${esc(b.name)}<small>${Z.filter(z=>z.bereich_id===b.id&&z.status==='aktiv').length} aktive Ziele</small></div><button class="btn sm ghost" data-edit-bereich="${b.id}">Bearbeiten</button></div>`).join('')||'<p class="muted">Noch keine Bereiche.</p>'}</div></div>
+  <div class="card"><div class="row"><h2>Ziele</h2><span class="sp"></span><div class="seg">${[['aktiv','Aktiv'],['erreicht','Erreicht'],['verworfen','Verworfen']].map(([k,l])=>`<button data-zf="${k}" class="${ZFILTER===k?'on':''}">${l} ${Z.filter(z=>z.status===k).length}</button>`).join('')}</div><button class="btn pri" data-new-ziel>Ziel anlegen</button></div>
+    <div class="list" style="margin-top:14px">${zs.map(z=>{const pc=pctOf(z,lastCheck(z));return `<div class="li" style="--c:${esc(colorOf(z))}"><span class="dot"></span><div class="t">${esc(z.titel)}<small>${esc((bereich(z.bereich_id)||{}).name||'Ohne Bereich')} · ${z.horizont==='jahr'?'Jahresziel':'Fünf Jahres Ziel'} · bis ${parseD(z.ziel_datum).toLocaleDateString('de-DE')}</small></div><b style="font-variant-numeric:tabular-nums">${pctTxt(pc)} %</b><button class="btn sm ghost" data-edit="${z.id}">Bearbeiten</button></div>`}).join('')||'<p class="muted">Keine Ziele in dieser Ansicht.</p>'}</div></div>`;
+  p.innerHTML=h;
+}
+function openBereich(id){
+  const b=id?bereich(id):{name:'',farbe:COLORS[B.length%COLORS.length]};
+  $('fBereich').innerHTML=`<h2>${id?'Bereich bearbeiten':'Neuer Bereich'}</h2>
+    <label class="f" for="bName">Name</label><input id="bName" value="${esc(b.name)}" required>
+    <label class="f">Farbe</label><div class="colors">${COLORS.map(c=>`<button type="button" data-col="${c}" class="${c===b.farbe?'on':''}" style="background:${c}" aria-label="Farbe ${c}"></button>`).join('')}</div>
+    <div class="dlgfoot"><button class="btn pri" value="save">Speichern</button><button class="btn ghost" value="cancel" formnovalidate>Abbrechen</button><span class="sp"></span>${id?'<button class="btn ghost" value="del" style="color:var(--warn)" formnovalidate>Löschen</button>':''}</div><div class="msg" id="bMsg"></div>`;
+  $('fBereich').dataset.id=id||'';$('fBereich').dataset.col=b.farbe;
+  $('dlgBereich').showModal();
+}
+$('fBereich').addEventListener('click',e=>{const c=e.target.closest('[data-col]');if(!c)return;$('fBereich').dataset.col=c.dataset.col;$('fBereich').querySelectorAll('[data-col]').forEach(x=>x.classList.toggle('on',x===c))});
+$('dlgBereich').addEventListener('close',async()=>{
+  const v=$('dlgBereich').returnValue,id=$('fBereich').dataset.id;
+  if(v==='del'){
+    if(!confirm('Bereich löschen? Die Ziele bleiben und stehen danach unter „Ohne Bereich“. Die Einträge im Fünf Jahres Rückblick für diesen Bereich werden gelöscht.'))return;
+    const {error}=await sb.from('zl_bereiche').delete().eq('id',id);if(error)return toast(error.message);
+    B=B.filter(b=>b.id!==id);S=S.filter(s=>s.bereich_id!==id);Z.forEach(z=>{if(z.bereich_id===id)z.bereich_id=null});render();return}
+  if(v!=='save')return;
+  const name=$('bName').value.trim();if(!name)return toast('Bitte einen Namen eingeben');
+  const row={name,farbe:$('fBereich').dataset.col};
+  const q=id?sb.from('zl_bereiche').update(row).eq('id',id):sb.from('zl_bereiche').insert({...row,sort:(B.length+1)*10});
+  const {data,error}=await q.select().single();if(error)return toast(error.message);
+  const i=B.findIndex(b=>b.id===data.id);if(i>=0)B[i]=data;else B.push(data);render();
+});
+
+function openZiel(id){
+  const y=today.getMonth()>=10?today.getFullYear()+1:today.getFullYear();
+  const z=id?Z.find(x=>x.id===id):{titel:'',bereich_id:(B[0]||{}).id||'',typ:'zahl',horizont:'jahr',einheit:'',startwert:null,zielwert:null,etappen:[],start_datum:`${y}-01-01`,ziel_datum:`${y}-12-31`,status:'aktiv',notiz:''};
+  const hist=id?checksOf(id).slice().reverse():[];
+  $('fZiel').innerHTML=`<h2>${id?'Ziel bearbeiten':'Neues Ziel'}</h2>
+    <label class="f" for="zT">Ziel</label><input id="zT" value="${esc(z.titel)}" placeholder="z. B. 10 kg Muskeln aufbauen" required>
+    <div class="two">
+      <div><label class="f" for="zB">Bereich</label><select id="zB"><option value="">Ohne Bereich</option>${B.map(b=>`<option value="${b.id}" ${b.id===z.bereich_id?'selected':''}>${esc(b.name)}</option>`).join('')}</select></div>
+      <div><label class="f" for="zH">Zeithorizont</label><select id="zH"><option value="jahr" ${z.horizont==='jahr'?'selected':''}>Jahresziel</option><option value="5jahre" ${z.horizont==='5jahre'?'selected':''}>Fünf Jahres Ziel</option></select></div>
+      <div><label class="f" for="zS">Start</label><input id="zS" type="date" value="${esc(z.start_datum)}"></div>
+      <div><label class="f" for="zE">Ziel bis</label><input id="zE" type="date" value="${esc(z.ziel_datum)}"></div>
+      <div><label class="f" for="zTyp">Wie wird gemessen</label><select id="zTyp"><option value="zahl" ${z.typ==='zahl'?'selected':''}>Mit einer Zahl</option><option value="etappen" ${z.typ==='etappen'?'selected':''}>Mit Etappen</option><option value="schaetzung" ${z.typ==='schaetzung'?'selected':''}>Eigene Einschätzung in %</option></select></div>
+      <div><label class="f" for="zSt">Status</label><select id="zSt">${[['aktiv','Aktiv'],['erreicht','Erreicht'],['verworfen','Verworfen']].map(([k,l])=>`<option value="${k}" ${z.status===k?'selected':''}>${l}</option>`).join('')}</select></div>
+    </div>
+    <div id="zZahl" class="two" ${z.typ==='zahl'?'':'hidden'}>
+      <div><label class="f" for="zSw">Startwert</label><input id="zSw" inputmode="decimal" value="${z.startwert==null?'':esc(fmt(z.startwert))}" placeholder="0"></div>
+      <div><label class="f" for="zZw">Zielwert</label><input id="zZw" inputmode="decimal" value="${z.zielwert==null?'':esc(fmt(z.zielwert))}"></div>
+      <div><label class="f" for="zEh">Einheit</label><input id="zEh" value="${esc(z.einheit||'')}" placeholder="€, kg, Kunden …"></div>
+    </div>
+    <div id="zEtap" ${z.typ==='etappen'?'':'hidden'}><label class="f" for="zEt">Etappen, eine pro Zeile</label><textarea id="zEt" rows="4">${esc((z.etappen||[]).join('\n'))}</textarea></div>
+    <label class="f" for="zN">Notiz</label><textarea id="zN" rows="2" placeholder="Warum ist dir das wichtig?">${esc(z.notiz||'')}</textarea>
+    ${hist.length?`<label class="f">Verlauf</label><div class="hist">${hist.map(c=>`<div><span>${MON[parseD(c.monat).getMonth()]} ${parseD(c.monat).getFullYear()}${c.notiz?` · <span class="muted">${esc(c.notiz)}</span>`:''}</span><b>${pctTxt(pctOf(z,c))} %</b></div>`).join('')}</div>`:''}
+    <div class="dlgfoot"><button class="btn pri" value="save">Speichern</button><button class="btn ghost" value="cancel" formnovalidate>Abbrechen</button><span class="sp"></span>${id?'<button class="btn ghost" value="del" style="color:var(--warn)" formnovalidate>Löschen</button>':''}</div>`;
+  $('fZiel').dataset.id=id||'';
+  $('zTyp').addEventListener('change',e=>{$('zZahl').hidden=e.target.value!=='zahl';$('zEtap').hidden=e.target.value!=='etappen'});
+  $('zH').addEventListener('change',e=>{if(id)return;const s=parseD($('zS').value||`${y}-01-01`);$('zE').value=`${s.getFullYear()+(e.target.value==='5jahre'?4:0)}-12-31`});
+  $('dlgZiel').showModal();
+}
+$('dlgZiel').addEventListener('close',async()=>{
+  const v=$('dlgZiel').returnValue,id=$('fZiel').dataset.id;
+  if(v==='del'){if(!confirm('Ziel mit allen Monatschecks löschen?'))return;
+    const {error}=await sb.from('zl_ziele').delete().eq('id',id);if(error)return toast(error.message);
+    Z=Z.filter(z=>z.id!==id);C=C.filter(c=>c.ziel_id!==id);render();return}
+  if(v!=='save')return;
+  const titel=$('zT').value.trim();if(!titel)return toast('Bitte das Ziel benennen');
+  const row={titel,bereich_id:$('zB').value||null,horizont:$('zH').value,typ:$('zTyp').value,start_datum:$('zS').value,ziel_datum:$('zE').value,status:$('zSt').value,
+    notiz:$('zN').value.trim()||null,startwert:num($('zSw').value),zielwert:num($('zZw').value),einheit:$('zEh').value.trim()||null,
+    etappen:$('zEt').value.split('\n').map(s=>s.trim()).filter(Boolean),updated_at:new Date().toISOString()};
+  if(!row.start_datum||!row.ziel_datum||row.ziel_datum<row.start_datum)return toast('Bitte Start und Zieldatum prüfen');
+  if(row.typ==='zahl'&&row.zielwert==null)return toast('Bitte einen Zielwert eintragen');
+  const q=id?sb.from('zl_ziele').update(row).eq('id',id):sb.from('zl_ziele').insert(row);
+  const {data,error}=await q.select().single();if(error)return toast(error.message);
+  const i=Z.findIndex(z=>z.id===data.id);if(i>=0)Z[i]=data;else Z.push(data);toast('Ziel gespeichert');render();
+});
+
+/* ---------- Import und Export ---------- */
+let XL=null, WB=null, ROWS=[], HEAD=0, KIND='stichtag', MAP={};
+const ROLES={
+  stichtag:[['','ignorieren'],['bereich','Bereich'],['jahr','Jahr'],['stand','Stand'],['erwartung_1','Erwartung nächstes Jahr'],['erwartung_5','Erwartung in 5 Jahren'],['bewertung','Davon erreicht (%)'],['fazit','Fazit'],['stand_y','Stand im Jahr (Spaltenkopf = Jahr)']],
+  ziele:[['','ignorieren'],['bereich','Bereich'],['titel','Ziel'],['einheit','Einheit'],['startwert','Startwert'],['zielwert','Zielwert'],['ist','Aktueller Wert'],['prozent','Erledigt (%)'],['zieljahr','Zieljahr'],['zieldatum','Ziel bis (Datum)'],['notiz','Notiz']]};
+async function loadXL(){if(window.XLSX)return;await new Promise((r,j)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';s.onload=r;s.onerror=j;document.head.appendChild(s)})}
+function rDaten(){
+  const p=$('p-daten');
+  p.innerHTML=`<div class="card"><h2>Excel importieren</h2><p class="note">Die Datei wird nur hier in deinem Browser gelesen und direkt in deine Ziele Datenbank geschrieben. Sie läuft über keinen Chat.</p>
+    <label class="drop" id="drop"><input type="file" id="file" accept=".xlsx,.xls,.xlsm,.csv" hidden><b>Datei auswählen oder hierher ziehen</b><div class="muted small">xlsx, xls oder csv</div></label>
+    <div id="imp"></div></div>
+  <div class="card"><h2>Sichern</h2><p class="note">Alle Bereiche, Ziele, Monatschecks und Stichtage als Excel Datei herunterladen.</p><button class="btn" id="exp">Als Excel herunterladen</button></div>`;
+  const drop=$('drop');
+  ['dragover','dragenter'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('over')}));
+  ['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,()=>drop.classList.remove('over')));
+  drop.addEventListener('drop',e=>{e.preventDefault();if(e.dataTransfer.files[0])readFile(e.dataTransfer.files[0])});
+  $('file').addEventListener('change',e=>{if(e.target.files[0])readFile(e.target.files[0])});
+  $('exp').addEventListener('click',exportXL);
+  if(WB)rImp();
+}
+async function readFile(f){
+  try{await loadXL()}catch{return toast('Excel Bibliothek konnte nicht geladen werden')}
+  const buf=await f.arrayBuffer();WB=XLSX.read(buf,{type:'array',cellDates:true});XL=WB.SheetNames[0];useSheet();
+}
+function useSheet(){ROWS=XLSX.utils.sheet_to_json(WB.Sheets[XL],{header:1,raw:true,defval:''}).filter(r=>r.some(c=>String(c).trim()!==''));HEAD=0;guess();rImp()}
+function guess(){
+  MAP={};const h=(ROWS[HEAD]||[]).map(x=>String(x).toLowerCase());
+  const rules=KIND==='stichtag'?[[/bereich|thema|kategorie|сфер/,'bereich'],[/^jahr$|^year$|рік/,'jahr'],[/erwart.*5|5 ?jahr|в 5|через 5/,'erwartung_5'],[/erwart|nächst|plan/,'erwartung_1'],[/stand|ist|jetzt|зараз/,'stand'],[/fazit|kommentar|notiz/,'fazit'],[/erreicht|%/,'bewertung'],[/^(19|20)\d\d$/,'stand_y']]
+    :[[/bereich|thema|kategorie/,'bereich'],[/ziel$|ziel |titel|^ziel|мета|ціль/,'titel'],[/einheit/,'einheit'],[/start/,'startwert'],[/zielwert|soll|target/,'zielwert'],[/ist|aktuell|stand/,'ist'],[/%|prozent|erledigt/,'prozent'],[/jahr/,'zieljahr'],[/datum|bis/,'zieldatum'],[/notiz|kommentar/,'notiz']];
+  h.forEach((t,i)=>{const r=rules.find(([re])=>re.test(t.trim()));if(r&&!Object.values(MAP).includes(r[1])||r&&r[1]==='stand_y')MAP[i]=r[1]});
+}
+function rImp(){
+  const w=Math.max(...ROWS.slice(0,30).map(r=>r.length),0), roles=ROLES[KIND];
+  const sel=i=>`<select data-map="${i}">${roles.map(([k,l])=>`<option value="${k}" ${MAP[i]===k?'selected':''}>${l}</option>`).join('')}</select>`;
+  const cell=v=>v instanceof Date?v.toLocaleDateString('de-DE'):esc(v);
+  $('imp').innerHTML=`<div class="two" style="margin-top:14px">
+      <div><label class="f" for="iSh">Tabellenblatt</label><select id="iSh">${WB.SheetNames.map(n=>`<option ${n===XL?'selected':''}>${esc(n)}</option>`).join('')}</select></div>
+      <div><label class="f" for="iKind">Was steht in dem Blatt</label><select id="iKind"><option value="stichtag" ${KIND==='stichtag'?'selected':''}>Rückblick und Ausblick je Bereich</option><option value="ziele" ${KIND==='ziele'?'selected':''}>Einzelne Ziele</option></select></div>
+      <div><label class="f" for="iHead">Kopfzeile ist Zeile</label><input id="iHead" type="number" min="1" max="${ROWS.length}" value="${HEAD+1}"></div>
+      <div><label class="f" for="iYear">Jahr, falls keine Jahresspalte</label><input id="iYear" type="number" value="${YEAR}"></div>
+    </div>
+    <p class="note" style="margin-top:16px">Sag oben in jeder Spalte, was drin steht. ${ROWS.length-HEAD-1} Datenzeilen erkannt.</p>
+    <div class="prev"><table><thead><tr>${Array.from({length:w},(_,i)=>`<th>${sel(i)}</th>`).join('')}</tr></thead><tbody>
+      ${ROWS.slice(HEAD,HEAD+12).map((r,ri)=>`<tr class="${ri===0?'hdr':''}">${Array.from({length:w},(_,i)=>`<td title="${esc(r[i])}">${cell(r[i])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+    <div class="row" style="margin-top:14px"><button class="btn pri" id="doImp">Importieren</button><span class="msg" id="impMsg"></span></div>`;
+  $('iSh').onchange=e=>{XL=e.target.value;useSheet()};
+  $('iKind').onchange=e=>{KIND=e.target.value;guess();rImp()};
+  $('iHead').onchange=e=>{HEAD=clamp((+e.target.value||1)-1,0,ROWS.length-1);guess();rImp()};
+  $('imp').querySelectorAll('[data-map]').forEach(s=>s.onchange=()=>{MAP[s.dataset.map]=s.value});
+  $('doImp').onclick=doImport;
+}
+async function ensureBereich(name){
+  name=String(name||'').trim();if(!name)return null;
+  let b=B.find(x=>x.name.toLowerCase()===name.toLowerCase());if(b)return b.id;
+  const {data,error}=await sb.from('zl_bereiche').insert({name:name.slice(0,80),farbe:COLORS[B.length%COLORS.length],sort:(B.length+1)*10}).select().single();
+  if(error)throw error;B.push(data);return data.id;
+}
+async function doImport(){
+  const m=$('impMsg'),col=k=>Object.keys(MAP).filter(i=>MAP[i]===k).map(Number),val=(r,k)=>{const i=col(k)[0];return i==null?'':r[i]};
+  const body=ROWS.slice(HEAD+1), defY=+$('iYear').value||YEAR, head=ROWS[HEAD]||[];
+  m.className='msg';m.textContent='Importiere …';$('doImp').disabled=true;
+  try{
+    if(KIND==='stichtag'){
+      if(!col('bereich').length)throw new Error('Bitte die Spalte „Bereich“ zuordnen.');
+      const acc=new Map();
+      const put=(bid,y,f,v)=>{if(v===''||v==null)return;const k=bid+'|'+y;const o=acc.get(k)||{bereich_id:bid,jahr:y};o[f]=f.startsWith('bewertung')?clamp(num(v)<=1&&num(v)>0?num(v)*100:num(v)):String(v instanceof Date?v.toLocaleDateString('de-DE'):v).trim();acc.set(k,o)};
+      for(const r of body){
+        const bid=await ensureBereich(val(r,'bereich'));if(!bid)continue;
+        const y=num(val(r,'jahr'))||defY;
+        for(const f of ['stand','erwartung_1','erwartung_5','fazit'])put(bid,y,f,val(r,f));
+        if(col('bewertung').length)put(bid,y,'bewertung_5',val(r,'bewertung'));
+        for(const i of col('stand_y')){const hy=num(head[i]);if(hy)put(bid,hy,'stand',r[i])}
+      }
+      const rows=[...acc.values()].map(o=>{const ex=stOf(o.bereich_id,o.jahr);return ex?{...ex,...o}:o}).map(({owner,created_at,...o})=>({...o,updated_at:new Date().toISOString()}));
+      if(!rows.length)throw new Error('Keine Einträge gefunden. Prüf die Zuordnung der Spalten.');
+      const withId=rows.filter(r=>r.id),noId=rows.filter(r=>!r.id);
+      for(const part of [withId,noId])if(part.length){const {error}=await sb.from('zl_stichtage').upsert(part,{onConflict:'owner,bereich_id,jahr'});if(error)throw error}
+      m.className='msg ok';m.textContent=`${rows.length} Einträge für den Fünf Jahres Rückblick übernommen.`;
+    }else{
+      if(!col('titel').length)throw new Error('Bitte die Spalte „Ziel“ zuordnen.');
+      let n=0;const checks=[];
+      for(const r of body){
+        const titel=String(val(r,'titel')).trim();if(!titel)continue;
+        const bid=await ensureBereich(val(r,'bereich'));
+        const zj=num(val(r,'zieljahr')), zd=val(r,'zieldatum');
+        let ende=zd instanceof Date?`${zd.getFullYear()}-${String(zd.getMonth()+1).padStart(2,'0')}-${String(zd.getDate()).padStart(2,'0')}`:zj?`${zj}-12-31`:`${defY}-12-31`;
+        const ey=+ende.slice(0,4), sy=Math.min(ey,defY);
+        const zw=num(val(r,'zielwert')), pr=num(val(r,'prozent')), ist=num(val(r,'ist'));
+        const typ=zw!=null?'zahl':'schaetzung';
+        const {data,error}=await sb.from('zl_ziele').insert({titel:titel.slice(0,200),bereich_id:bid,typ,einheit:String(val(r,'einheit')).trim()||null,startwert:num(val(r,'startwert')),zielwert:zw,
+          start_datum:`${sy}-01-01`,ziel_datum:ende,horizont:ey-sy>=2?'5jahre':'jahr',notiz:String(val(r,'notiz')).trim()||null}).select().single();
+        if(error)throw error;Z.push(data);n++;
+        if(ist!=null||pr!=null)checks.push({ziel_id:data.id,monat:ym(today),wert:typ==='zahl'?ist:null,prozent:pr==null?null:clamp(pr<=1&&pr>0?pr*100:pr)});
+      }
+      if(checks.length){const {data,error}=await sb.from('zl_checks').upsert(checks,{onConflict:'ziel_id,monat'}).select();if(error)throw error;C.push(...data)}
+      if(!n)throw new Error('Keine Ziele gefunden. Prüf die Zuordnung der Spalten.');
+      m.className='msg ok';m.textContent=`${n} Ziele übernommen${checks.length?`, ${checks.length} mit Stand ${MON[today.getMonth()]}`:''}.`;
+    }
+    await lade();
+  }catch(e){m.className='msg err';m.textContent=e.message||'Import hat nicht geklappt.'}
+  finally{const b=$('doImp');if(b)b.disabled=false}
+}
+async function exportXL(){
+  try{await loadXL()}catch{return toast('Excel Bibliothek konnte nicht geladen werden')}
+  const bn=id=>(bereich(id)||{}).name||'';
+  const wb=XLSX.utils.book_new();
+  const add=(n,rows)=>XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows.length?rows:[{}]),n);
+  add('Ziele',Z.map(z=>({Bereich:bn(z.bereich_id),Ziel:z.titel,Horizont:z.horizont==='jahr'?'Jahr':'5 Jahre',Messung:z.typ,Einheit:z.einheit,Startwert:z.startwert,Zielwert:z.zielwert,Start:z.start_datum,Bis:z.ziel_datum,Status:z.status,Erreicht_Prozent:pctOf(z,lastCheck(z))==null?'':Math.round(pctOf(z,lastCheck(z))),Notiz:z.notiz})));
+  add('Monatschecks',C.map(c=>{const z=Z.find(x=>x.id===c.ziel_id)||{};return{Ziel:z.titel,Monat:c.monat.slice(0,7),Wert:c.wert,Prozent:pctOf(z,c)==null?'':Math.round(pctOf(z,c)),Notiz:c.notiz}}));
+  add('Stichtage',S.map(s=>({Bereich:bn(s.bereich_id),Jahr:s.jahr,Stand:s.stand,Erwartung_naechstes_Jahr:s.erwartung_1,Erwartung_5_Jahre:s.erwartung_5,Erreicht_ggue_Vorjahr:s.bewertung_1,Erreicht_ggue_vor_5_Jahren:s.bewertung_5,Fazit:s.fazit,Abgeschlossen:s.fixiert?'ja':'nein'})));
+  XLSX.writeFile(wb,`Ziele ${today.toISOString().slice(0,10)}.xlsx`);
+}
+
+/* ---------- Ereignisse ---------- */
+function zeige(t){
+  if(dirty.size&&t!=='check'&&!confirm('Der Monatscheck hat ungespeicherte Änderungen. Trotzdem wechseln?'))return;
+  if(t!=='check'){dirty.clear();savebar()}
+  TAB=t;document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
+  for(const k of ['ueberblick','check','fuenf','ziele','daten'])$('p-'+k).hidden=k!==t;
+  history.replaceState(null,'','#'+t);render();
+}
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)zeige(b.dataset.tab)});
+document.addEventListener('click',async e=>{
+  const t=e.target.closest('[data-go],[data-edit],[data-new-ziel],[data-new-bereich],[data-edit-bereich],[data-mon],[data-yr],[data-zf],[data-lock]');if(!t)return;
+  if(t.dataset.go)return zeige(t.dataset.go);
+  if(t.dataset.edit)return openZiel(t.dataset.edit);
+  if('newZiel' in t.dataset)return openZiel();
+  if('newBereich' in t.dataset)return openBereich();
+  if(t.dataset.editBereich)return openBereich(t.dataset.editBereich);
+  if(t.dataset.mon){if(dirty.size&&!confirm('Ungespeicherte Änderungen verwerfen?'))return;dirty.clear();savebar();const m=parseD(CHECK_M);CHECK_M=ym(new Date(m.getFullYear(),m.getMonth()+ +t.dataset.mon,1));return rCheck()}
+  if(t.dataset.yr){YEAR+= +t.dataset.yr;return render()}
+  if(t.dataset.zf){ZFILTER=t.dataset.zf;return rZiele()}
+  if(t.dataset.lock){
+    const lock=t.dataset.lock==='1';
+    if(lock&&!confirm(`Stichtag ${YEAR} abschließen? Du kannst ihn später wieder öffnen.`))return;
+    const rows=B.map(b=>{const ex=stOf(b.id,YEAR);return ex?{id:ex.id,bereich_id:b.id,jahr:YEAR,fixiert:lock}:{bereich_id:b.id,jahr:YEAR,fixiert:lock}});
+    for(const part of [rows.filter(r=>r.id),rows.filter(r=>!r.id)])if(part.length){const {data,error}=await sb.from('zl_stichtage').upsert(part,{onConflict:'owner,bereich_id,jahr'}).select();if(error)return toast(error.message);
+      for(const d of data){const i=S.findIndex(s=>s.id===d.id);if(i>=0)S[i]=d;else S.push(d)}}
+    toast(lock?`Stichtag ${YEAR} abgeschlossen`:`Stichtag ${YEAR} wieder offen`);rFuenf();
+  }
+});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('.goal[data-edit]'))openZiel(e.target.dataset.edit)});
+$('p-check').addEventListener('input',e=>{const r=e.target.closest('.chk');if(r)markDirty(r)});
+$('p-fuenf').addEventListener('change',e=>{const el=e.target.closest('[data-st]');if(!el)return;const f=el.dataset.f;saveSt(el.dataset.st,f,f.startsWith('bewertung')?+el.value:(el.value.trim()||null))});
+$('p-fuenf').addEventListener('input',e=>{const el=e.target.closest('input[type=range][data-st]');if(el)el.closest('.rate').querySelector('b').textContent=el.value+' %'});
+window.addEventListener('beforeunload',e=>{if(dirty.size){e.preventDefault();e.returnValue=''}});
+
+/* ---------- Zugang ---------- */
+function deny(t){document.body.classList.remove('wait');if(t)$('gate-msg').textContent=t}
+(async()=>{
+  try{
+    const {data:{session}}=await sb.auth.getSession();
+    if(!session)return deny();
+    ME=session.user;
+    const {data:ok,error}=await sb.rpc('portal_has_app',{p_app:'ziele'});
+    if(error||!ok)return deny('Diese App ist privat.');
+    $('gate').remove();document.body.classList.remove('wait');$('app').hidden=false;
+    const h=(location.hash||'').slice(1);TAB=['ueberblick','check','fuenf','ziele','daten'].includes(h)?h:'ueberblick';
+    document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===TAB));
+    for(const k of ['ueberblick','check','fuenf','ziele','daten'])$('p-'+k).hidden=k!==TAB;
+    await lade();
+  }catch(e){console.error(e);deny('Die Seite konnte nicht geladen werden. Bitte später noch einmal versuchen.')}
+})();
+})();
+</script>
+</body>
+</html>
