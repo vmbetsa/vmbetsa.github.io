@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wortfischer</title>
+<meta name="claude:search" content="Wortfischer ist ein deutsches Partyspiel für zwei Teams mit Wörtern und Assoziationen. Kapitäne geben einen Hinweis aus einem Wort und einer Zahl, das Team fischt passende Wörter aus dem Meer und meidet den Kraken. Mehrere Handys teilen sich dasselbe Spielfeld über einen Code. Illustrierte See in Petrol, Rot und Gelb.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Chango&display=swap">
+<style>
+:root{color-scheme:light;--sea:#0f6a80;--deep:#0a4a5c;--foam:#eaf6f2;--ink:#0b303c;--rot:#d9432f;--gold:#f6bd35;--alge:#7fb3a4;--krake:#4b2a5c;--perle:#fbdfe6}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--sea);color:var(--foam);font:500 17px/1.45 "Barlow Semi Condensed","Arial Narrow",sans-serif;overflow-x:clip}
+h1,h2{font:400 clamp(34px,9vw,52px)/1.05 Chango,Impact,sans-serif;margin:0}
+h2{font-size:26px}p{margin:0}
+main{max-width:980px;margin:auto;padding:16px}
+button,input{font:600 17px/1.2 "Barlow Semi Condensed","Arial Narrow",sans-serif;min-height:48px;border-radius:12px;border:0;padding:10px 16px}
+button{background:var(--foam);color:var(--ink);cursor:pointer}
+button.main{background:var(--gold)}button.leer{background:var(--deep);color:var(--foam)}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+input{background:#fff;color:var(--ink);width:100%}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>*{flex:1 1 auto}
+.stack{display:grid;gap:12px}[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="s-r" viewBox="0 0 60 36"><path d="M4 18C14 2 34 2 44 16L57 5v26L44 20C34 34 14 34 4 18Z" fill="currentColor"/><path d="M20 6l10-5 6 8z" fill="currentColor"/><circle cx="14" cy="15" r="2.6" fill="#fff"/></symbol>
+<symbol id="s-g" viewBox="0 0 60 36"><path d="M5 18C10-2 38-2 43 18 38 38 10 38 5 18Z" fill="currentColor"/><path d="M41 18L57 7q-6 11 0 22z" fill="currentColor"/><path d="M22 6q7 12 0 24M31 6q6 12 0 24" fill="none" stroke="#0b303c" stroke-width="2.5"/><circle cx="13" cy="15" r="2.6" fill="#0b303c"/></symbol>
+<symbol id="s-a" viewBox="0 0 60 36"><path d="M18 36q-9-10 0-18T18 2M31 36q9-9 0-18t1-15M44 36q-8-9 0-16t-1-12" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></symbol>
+<symbol id="s-k" viewBox="0 0 60 36"><path d="M18 16a12 14 0 0 1 24 0q0 6 4 9t8 1M42 18q0 12 7 16M35 20q-1 9 3 14M25 20q1 9-3 14M18 18q0 12-7 16M18 16q0 6-4 9t-8 1" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M18 16a12 14 0 0 1 24 0v7H18z" fill="currentColor"/><circle cx="26" cy="15" r="2.6" fill="#0b303c"/><circle cx="34" cy="15" r="2.6" fill="#0b303c"/></symbol>
+<symbol id="s-p" viewBox="0 0 60 36"><path d="M8 20q22 24 44 0z" fill="currentColor"/><circle cx="30" cy="15" r="10" fill="#fff" stroke="currentColor" stroke-width="2"/><path d="M25 13q2-4 6-4" fill="none" stroke="#e8a5b7" stroke-width="2.5" stroke-linecap="round"/></symbol>
+</svg>
+
+<section id="home">
+<style>
+#home svg.pic{display:block;width:100%;height:clamp(230px,42vh,380px);background:#f9d9a0}
+.teilen{display:grid;place-items:center;min-height:68px;padding:12px 16px;border-radius:14px;background:#fff;color:#0b303c;font-size:21px;font-weight:700;text-align:center;text-decoration:none}
+#home .t{margin-top:-6px}#regeln{background:var(--deep)}#regeln div{max-width:980px;margin:auto;padding:28px 16px 40px;display:grid;gap:14px}
+#regeln ul{list-style:none;margin:0;padding:0;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr))}
+#regeln li{display:grid;grid-template-columns:52px 1fr;gap:12px;align-items:center}#regeln li svg{width:52px;height:32px}
+#code{text-transform:uppercase;font-size:20px}
+</style>
+<svg class="pic" viewBox="0 0 800 380" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Fischerboot mit Netz über Fischen und einem Kraken">
+<circle cx="560" cy="110" r="58" fill="#fff1cf"/><path d="M0 150q120-50 250-12t250-6 300 4v80H0z" fill="#e9b98a"/>
+<path d="M0 176q50-14 100 0t100 0 100 0 100 0 100 0 100 0 100 0 100 0v204H0z" fill="#2b93a4"/>
+<path d="M300 130h190l-26 58H330z" fill="#d9432f"/><path d="M300 130h190l-5 12H305z" fill="#fff3dd"/><path d="M430 142h60l-26 46h-50z" fill="#b23222"/>
+<path d="M352 88h56v42h-56z" fill="#fff3dd"/><path d="M346 78h68v12h-68z" fill="#0b303c"/><path d="M362 100h16v16h-16zM386 100h14v16h-14z" fill="#2b93a4"/>
+<path d="M440 130V44l54 48" fill="none" stroke="#0b303c" stroke-width="6"/><path d="M494 92v120" stroke="#0b303c" stroke-width="3"/>
+<path d="M0 200q50-14 100 0t100 0 100 0 100 0 100 0 100 0 100 0 100 0v180H0z" fill="#17788d"/>
+<path d="M440 214h110q24 110-55 112-79-2-55-112z" fill="#ffffff22" stroke="#eaf6f2" stroke-width="3"/><path d="M456 214q-4 70 28 110M494 214v112M534 214q4 70-28 110M434 246h122M437 282h116" stroke="#eaf6f2" stroke-width="2" fill="none"/>
+<use href="#s-r" x="452" y="236" width="70" height="42" color="#d9432f"/><use href="#s-g" x="470" y="276" width="62" height="37" color="#f6bd35"/>
+<use href="#s-g" x="270" y="236" width="92" height="55" color="#f6bd35"/><use href="#s-r" x="586" y="222" width="84" height="50" color="#d9432f"/><use href="#s-r" x="130" y="240" width="70" height="42" color="#d9432f"/>
+<path d="M0 340q200-50 400-10t400-14v64H0z" fill="#0f6a80"/>
+<use href="#s-k" x="330" y="296" width="120" height="72" color="#4b2a5c"/><use href="#s-a" x="220" y="316" width="90" height="56" color="#7fb3a4"/><use href="#s-a" x="560" y="306" width="96" height="60" color="#7fb3a4"/>
+</svg>
+<main class="stack t">
+<h1>Wortfischer</h1>
+<p>Zwei Teams, ein Meer voller Wörter. Ab 4 Personen.</p>
+<button class="main" id="neu">Neues Spiel starten</button>
+<a class="teilen" id="wa" target="_blank" rel="noopener" href="#">Freunde per WhatsApp einladen</a>
+<button class="leer" id="kopie">Link kopieren</button>
+<input id="link" readonly aria-label="Link zum Spiel" hidden>
+<div class="row" id="weiterbox" hidden><button id="weiter">Letztes Spiel fortsetzen</button></div>
+<label for="code">Oder Code eines laufenden Spiels eingeben</label>
+<div class="row"><input id="code" maxlength="5" autocomplete="off" autocapitalize="characters" placeholder="z. B. MUREL" style="flex:1 1 130px"><button id="alskap">Als Kapitän</button><button id="alstisch">Als Spielfeld</button></div>
+<p id="fehler" role="alert"></p>
+</main>
+<div id="regeln"><div><h2>So wird gespielt</h2>
+<p>Jedes Team wählt einen Kapitän. Ein Handy oder Tablet liegt als Spielfeld in der Mitte. Beide Kapitäne öffnen dieses Spiel auf dem eigenen Handy, geben den Code ein und sehen als Einzige die Seekarte.</p>
+<p>Der Kapitän nennt ein einziges Wort und eine Zahl, zum Beispiel „Winter, 2“. Die Zahl sagt, wie viele Wörter gemeint sind, und so viele Versuche hat das Team. Wörter vom Spielfeld sind als Hinweis tabu.</p>
+<ul>
+<li><svg color="#ff7a63"><use href="#s-r"/></svg><span>Rotbarsch: 8 oder 7 Wörter gehören dem roten Team.</span></li>
+<li><svg color="#f6bd35"><use href="#s-g"/></svg><span>Goldbrasse: 8 oder 7 Wörter gehören dem gelben Team. Wer beginnt, hat 8.</span></li>
+<li><svg color="#7fb3a4"><use href="#s-a"/></svg><span>6 Algen: nichts gefangen, der Zug ist vorbei.</span></li>
+<li><svg color="#fbdfe6"><use href="#s-p"/></svg><span>2 Perlen: Glück gehabt, ein Versuch extra.</span></li>
+<li><svg color="#c79bdc"><use href="#s-k"/></svg><span>1 Krake: der Zug ist vorbei und das andere Team bekommt zwei Wörter geschenkt.</span></li>
+</ul><p>Es gewinnt das Team, das zuerst alle eigenen Fische gefangen hat.</p></div></div>
+</section>
+
+<section id="spiel" hidden>
+<style>
+#spiel main{display:grid;gap:12px}
+#kopf{display:flex;justify-content:space-between;align-items:center;gap:8px}#kopf b{font:400 24px Chango,Impact,sans-serif;letter-spacing:.04em}
+#kopf button{min-height:44px;padding:8px 12px}
+#stand{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#stand div{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:12px;opacity:.6}#stand div.an{opacity:1;box-shadow:0 0 0 3px #fff}
+#stand svg{width:38px;height:24px;flex:none}#stand b{font:400 26px Chango,Impact,sans-serif;margin-left:auto}
+.r{background:var(--rot);color:#fff}.g{background:var(--gold);color:var(--ink)}.a{background:var(--alge);color:var(--ink)}.p{background:var(--perle);color:var(--ink)}.k{background:var(--krake);color:#fff}
+#feld{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+#feld button{min-height:68px;padding:4px 2px;font-size:clamp(14px,4vw,21px);border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;box-shadow:0 4px 0 #0005}
+#feld button:not([class]){background:var(--foam);color:var(--ink)}
+#feld svg{width:36px;height:22px}#feld .sel{background:#fff;color:var(--ink);outline:4px solid var(--gold);transform:translateY(-3px)}
+#feld .auf{box-shadow:none;opacity:1}#feld .weg{opacity:.35;text-decoration:line-through}
+#info{font-size:19px;font-weight:600;min-height:1.45em}
+#zahl{display:flex;gap:6px}#zahl button{flex:1;padding:0}#zahl .an{background:var(--gold)}
+@media(min-width:680px){#feld{grid-template-columns:repeat(6,minmax(0,1fr))}#feld button{min-height:84px;font-size:18px}}
+</style>
+<main>
+<div id="kopf"><span>Code <b id="c"></b></span><button class="leer" id="raus">Zum Start</button></div>
+<div id="stand"></div>
+<p id="info" role="status"></p>
+<div id="feld"></div>
+<div id="hinweis" class="stack">
+<label for="wort">Hinweis des Kapitäns (Wort freiwillig)</label><input id="wort" maxlength="30" autocomplete="off">
+<span>Wie viele Wörter?</span><div id="zahl"></div><button class="main" id="los">Netz auswerfen</button></div>
+<div id="aktion" class="row"><button class="main" id="fang">Wort fischen</button><button id="ende">Zug beenden</button></div>
+<a class="teilen" id="wak" target="_blank" rel="noopener" href="#">Code an die Kapitäne schicken</a>
+<div class="row" id="fuss"><button class="leer" id="undo">Rückgängig</button><button class="leer" id="nochmal">Neue Runde</button></div>
+</main></section>
+
+<script>{
+const W=`Anker Angel Apfel Arm Atlas Auge Bach Bahn Ball Bank Bart Batterie Bauer Baum Becken Berg Besen Bett Biene Birne Blatt Blitz Block Blume Boden Bogen Bohne Boot Brand Braut Brief Brille Brot Brücke Brunnen Bühne Burg Bürste Butter Dach Dampf Daumen Decke Degen Dichtung Diele Dose Draht Drache Druck Dschungel Duft Ecke Eimer Eis Eisen Ente Erbse Erde Esel Eule Fach Faden Fahne Falle Farbe Fass Feder Feile Feld Fenster Feuer Fieber Film Filter Flasche Fleck Flöte Flügel Fluss Folie Form Frost Fuchs Funke Futter Gabel Gang Garten Gast Geist Geld Gericht Gift Gipfel Gitter Glas Gleis Glocke Glück Gold Graben Gras Grenze Grill Gurke Gürtel Haar Hafen Hahn Haken Hammer Hase Haube Haut Hebel Hefe Heft Held Hemd Herbst Herd Herz Heu Himmel Hirsch Hobel Hof Höhle Honig Horn Hose Hotel Hut Igel Insel Jacke Jäger Kabel Käfer Kaffee Käfig Kahn Kamel Kamin Kamm Kanal Kapsel Karte Käse Kasse Kater Keks Keller Kerze Kette Kiefer Kino Kissen Kiste Klee Kleid Knopf Knoten Koch Koffer Kohl König Kopf Korb Korn Kran Kranz Kreide Kreis Kreuz Krone Krug Kuchen Kugel Kuh Kunst Kurs Kutsche Lack Laden Lager Lampe Land Laub Leder Leiter Leine Licht Linse Löffel Los Löwe Luft Lupe Mais Mantel Markt Maske Mast Mauer Maus Mehl Messe Messer Milch Mond Moos Motor Mücke Mühle Mund Münze Muschel Museum Muster Mutter Nadel Nagel Narbe Nase Nebel Nest Netz Note Nuss Ofen Ohr Öl Oper Orden Orgel Ofenrohr Paket Palme Panne Papier Park Pass Pfanne Pfeffer Pfeife Pfeil Pferd Pflaster Pilz Pinsel Pirat Platte Pol Post Puppe Pult Puder Pumpe Quelle Rabe Rad Rahmen Rakete Rasen Rätsel Rauch Regal Regen Reifen Reis Rennen Rezept Riegel Riese Ring Ritter Rock Rohr Rose Rost Rücken Ruder Rutsche Sack Säge Saft Sahne Salz Sand Sattel Satz Säule Schach Schal Schale Schatten Schatz Schein Schere Schiff Schild Schirm Schlange Schloss Schnee Schnur Schrank Schraube Schuh Schule Schwamm Seife Seil Sekt Senf Sieb Silber Sofa Sommer Sonne Spiegel Spinne Spitze Sprung Spur Stab Stachel Stall Stamm Star Stein Stempel Stern Stiefel Stift Stock Stoff Strand Strauß Strom Stube Stuhl Sturm Suppe Tafel Tanne Tanz Tasche Taste Tau Taube Teig Teller Teppich Tinte Tisch Ton Topf Tor Torte Traube Traum Treppe Trommel Tuch Tunnel Turm Tür Uhr Ufer Vase Vogel Vorhang Vulkan Waage Wache Wachs Wagen Wald Wand Wanne Wecker Weide Wein Welle Wespe Weste Wiese Wind Winter Wolf Wolke Wolle Wurm Wurst Würfel Wurzel Wüste Zahn Zange Zaun Zebra Zeiger Zelle Zelt Ziege Ziel Zirkus Zitrone Zopf Zucker Zug Zunge Zweig Zwiebel`.split(' ').filter((w,i,a)=>a.indexOf(w)===i);
+const $=i=>document.getElementById(i),NAME={r:'Rotbarsch',g:'Goldbrasse'},AB='ABCDEFGHJKLMNPQRSTUVWXYZ';
+const pic=t=>`<svg aria-hidden="true"><use href="#s-${t}"/></svg>`;
+const other=t=>t==='r'?'g':'r';
+function rng(s){let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return()=>{h=h+0x6D2B79F5|0;let t=Math.imul(h^h>>>15,1|h);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function mix(a,r){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function karte(code){const r=rng(code),worte=mix(W,r).slice(0,24),start=r()<.5?'r':'g',o=other(start);return{worte,start,typ:mix([...Array(8).fill(start),...Array(7).fill(o),...'aaaaaappk'],r)}}
+const LINK=/github\.io$/.test(location.hostname)?location.origin+location.pathname:'https://claude.ai/artifact/JrzFyosnXJADAVi3xo2fXk',wa=t=>'https://wa.me/?text='+encodeURIComponent(t);
+let S=null,K=null,hist=[],sel=-1,n=2;
+const KEY='wortfischer1';
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const neuerCode=()=>Array.from({length:5},()=>AB[Math.floor(Math.random()*AB.length)]).join('');
+function start(code,rolle){K=karte(code);S={code,rolle,auf:[],weg:[],dran:K.start,rest:0,wort:'',sieg:'',msg:''};hist=[];sel=-1;$('wort').value='';zeig()}
+function laden(s){S=s;K=karte(s.code);hist=[];sel=-1;zeig()}
+const offen=t=>K.typ.filter((x,i)=>x===t&&!S.auf.includes(i)).length;
+function wechsel(){S.dran=other(S.dran);S.rest=0;S.wort=''}
+function pruef(){for(const t of[S.dran,other(S.dran)])if(!S.sieg&&!offen(t)){S.sieg=t;S.rest=0}}
+function merken(){hist.push(JSON.stringify(S))}
+function fische(i){merken();const t=K.typ[i],w=K.worte[i],ich=S.dran;S.auf.push(i);S.rest--;sel=-1;
+ if(t==='p'){S.rest++;S.rest++;S.msg=`${w}: eine Perle! Ein Versuch extra.`}
+ else if(t===ich)S.msg=`${w}: Treffer!`;
+ else if(t==='a'){S.msg=`${w}: nur Algen.`;S.rest=0}
+ else if(t==='k'){const g=K.typ.map((x,j)=>j).filter(j=>K.typ[j]===other(ich)&&!S.auf.includes(j)).slice(0,2);S.auf.push(...g);S.msg=`${w}: der Krake! Geschenkt für ${NAME[other(ich)]}: ${g.map(j=>K.worte[j]).join(', ')}.`;S.rest=0}
+ else{S.msg=`${w}: gehört ${NAME[t]}.`;S.rest=0}
+ pruef();if(!S.sieg&&S.rest<=0)wechsel();zeig()}
+function zeig(){const da=!!S;$('home').hidden=da;$('spiel').hidden=!da;
+ if(!da){let s=null;try{s=localStorage.getItem(KEY)}catch(e){}$('weiterbox').hidden=!s||s==='null';return}
+ save();const kap=S.rolle==='kap',spielt=!kap&&!S.sieg;$('c').textContent=S.code;
+ $('stand').innerHTML=['r','g'].map(t=>`<div class="${t}${!kap&&(S.sieg||S.dran)===t?' an':''}">${pic(t)}<span>${NAME[t]}</span><b>${kap?K.typ.filter(x=>x===t).length:offen(t)}</b></div>`).join('');
+ $('info').textContent=kap?`Deine Seekarte, nicht herzeigen! ${NAME[K.start]} beginnt. Tippe gefischte Wörter an, um sie abzuhaken.`:S.sieg?`${S.msg} ${NAME[S.sieg]} gewinnt!`:`${S.msg} ${NAME[S.dran]} ist dran${S.rest?`${S.wort?`: „${S.wort}“`:''}, noch ${S.rest} ${S.rest===1?'Versuch':'Versuche'}`:''}.`.trim();
+ $('feld').innerHTML=K.worte.map((w,i)=>{const auf=kap||S.auf.includes(i)||S.sieg,c=auf?`${K.typ[i]} auf${kap&&S.weg.includes(i)?' weg':''}`:i===sel?'sel':'';return`<button data-i="${i}"${c?` class="${c}"`:''}${!kap&&auf?' disabled style="opacity:1"':''}>${auf?pic(K.typ[i]):''}<span>${w}</span></button>`}).join('');
+ $('hinweis').hidden=!spielt||S.rest>0;$('aktion').hidden=!spielt||!S.rest;$('fuss').hidden=$('wak').hidden=kap;$('wak').href=wa(`Wortfischer: Öffne ${LINK}, gib den Code ${S.code} ein und tippe auf „Als Kapitän“. Nicht herzeigen!`);
+ $('fang').disabled=sel<0;$('fang').textContent=sel<0?'Wort antippen':`„${K.worte[sel]}“ fischen`;$('undo').disabled=!hist.length;
+ $('zahl').innerHTML=[1,2,3,4,5,6].map(x=>`<button data-n="${x}" aria-pressed="${x===n}"${x===n?' class="an"':''}>${x}</button>`).join('')}
+$('neu').onclick=$('nochmal').onclick=()=>{start(neuerCode(),'tisch');scrollTo(0,0)};
+$('weiter').onclick=()=>{try{laden(JSON.parse(localStorage.getItem(KEY)))}catch(e){$('fehler').textContent='Das letzte Spiel ist nicht mehr da.'}};
+for(const[id,r]of[['alskap','kap'],['alstisch','tisch']])$(id).onclick=()=>{const c=$('code').value.trim().toUpperCase();if(!/^[A-Z]{5}$/.test(c)){$('fehler').textContent='Der Code hat genau 5 Buchstaben.';return}$('fehler').textContent='';start(c,r);scrollTo(0,0)};
+$('wa').href=wa(`Lust auf eine Runde Wortfischer? Hier ist das Spiel: ${LINK}`);$('link').value=LINK;
+$('kopie').onclick=async()=>{try{await navigator.clipboard.writeText(LINK);$('kopie').textContent='Link kopiert'}catch(e){$('link').hidden=false;$('link').select()}};
+$('raus').onclick=()=>{S=null;zeig();scrollTo(0,0)};
+$('feld').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;
+ if(S.rolle==='kap')S.weg=S.weg.includes(i)?S.weg.filter(x=>x!==i):[...S.weg,i];
+ else if(S.rest&&!S.sieg)sel=sel===i?-1:i;else return;zeig()};
+$('zahl').onclick=e=>{const b=e.target.closest('button');if(b){n=+b.dataset.n;zeig()}};
+$('los').onclick=()=>{merken();S.rest=n;S.wort=$('wort').value.trim();S.msg='';$('wort').value='';zeig();scrollTo(0,0)};
+$('fang').onclick=()=>{if(sel>=0)fische(sel)};
+$('ende').onclick=()=>{merken();S.msg='';sel=-1;wechsel();zeig()};
+$('undo').onclick=()=>{if(hist.length){S=JSON.parse(hist.pop());sel=-1;zeig()}};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({S,hist,n}));
+const boot=d=>{if(d?.S){n=d.n||2;laden(d.S);hist=d.hist||[]}zeig()};
+hot?.ready?hot.ready(boot):boot(hot?.data);
+}</script>
+</body></html>
