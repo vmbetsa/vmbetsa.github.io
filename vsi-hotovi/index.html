@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Всі готові</title>
+<meta name="description" content="Гра з раундами: кожен відповідає зі свого телефону, а відповіді відкриваються одночасно.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#ffd02e">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;600;700&family=Unbounded:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* Ігрова студія: жовта сцена, у кожного гравця своя трибуна з лампою. Лампа горить, коли гравець готовий. */
+:root{color-scheme:light;--bg:#ffd02e;--ink:#1d1440;--card:#fff;--mut:#5d5679;--line:#e4e0f0;--red:#e5264a;--ok:#0b8a4b;--blue:#2747e8}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Onest,system-ui,sans-serif;overflow-x:clip;min-height:100dvh}
+h1,h2,h3{font-family:Unbounded,Onest,sans-serif;line-height:1.12;margin:0;overflow-wrap:anywhere}
+h1{font-size:clamp(32px,9vw,52px);font-weight:800}h2{font-size:22px;font-weight:600}
+p{margin:0}button,input{font:inherit;color:inherit}
+.btn{min-height:48px;padding:8px 18px;border:2px solid var(--ink);border-radius:14px;background:var(--card);font-weight:700;cursor:pointer}
+.btn.pri{background:var(--red);color:#fff}.btn.dark{background:var(--ink);color:#fff}
+.btn.big{width:100%;min-height:60px;font-size:18px}.btn.sm{min-height:44px;padding:4px 12px;font-size:14px}
+.btn:disabled{opacity:.45;cursor:default}
+.lnk{border:0;background:none;text-decoration:underline;min-height:44px;padding:0 6px;cursor:pointer;font-weight:600}
+input{width:100%;min-height:50px;padding:0 14px;border:2px solid var(--ink);border-radius:14px;background:#fff;font-size:17px}
+label,.lab{display:block;font-weight:600;font-size:14px;margin:16px 0 6px}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+main{max-width:900px;margin:0 auto;padding:20px 16px 140px}
+.card{background:var(--card);border-radius:22px;padding:20px;margin-top:16px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.grow{flex:1}.mut{color:var(--mut)}
+#toast{position:fixed;left:16px;right:16px;top:16px;margin:auto;max-width:420px;background:var(--ink);color:#fff;padding:14px 18px;border-radius:14px;z-index:9;text-align:center;font-weight:600}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="toast" role="status" hidden></div>
+
+<style>
+.hero{display:flex;gap:10px;align-items:end;justify-content:center;height:112px;margin:6px 0 18px;border-bottom:6px solid var(--ink)}
+.hero i{flex:0 1 74px;height:62px;border-radius:10px 10px 0 0;background:var(--c);position:relative}
+.hero i::before{content:"";position:absolute;left:50%;top:-34px;width:26px;height:26px;margin-left:-13px;border-radius:50%;background:#fff;border:4px solid var(--ink)}
+.hero i:nth-child(2)::before,.hero i:nth-child(4)::before{background:var(--red)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{border:0;border-radius:99px;background:var(--ink);color:#fff;min-height:44px;padding:0 16px;font-weight:600;cursor:pointer}
+#jCode{text-transform:uppercase}
+</style>
+<main id="home" hidden>
+  <div class="hero" aria-hidden="true"><i style="--c:#2747e8"></i><i style="--c:#0b8a4b"></i><i style="--c:#d9480f"></i><i style="--c:#a21caf"></i></div>
+  <h1>Всі готові</h1>
+  <p style="margin-top:10px;max-width:46ch">Кожен відповідає зі свого телефону. Коли всі готові, ведучий відкриває відповіді для всіх одночасно.</p>
+  <form class="card" id="fCreate">
+    <h2>Створити гру</h2>
+    <label for="cTitle">Назва гри</label><input id="cTitle" maxlength="60" placeholder="Наша гра" autocomplete="off">
+    <label for="cName">Гравці</label>
+    <div class="row" style="flex-wrap:nowrap"><input id="cName" class="grow" maxlength="24" placeholder="Ім’я гравця" autocomplete="off" enterkeyhint="done"><button class="btn" type="button" data-a="cAdd">Додати</button></div>
+    <div class="chips" id="cChips"></div>
+    <p class="mut" style="font-size:14px;margin-top:8px">Гравців можна додати і пізніше.</p>
+    <button class="btn pri big" style="margin-top:16px">Створити гру</button>
+  </form>
+  <form class="card" id="fCode">
+    <h2>Приєднатися</h2>
+    <label for="jCode">Код гри, 5 літер</label>
+    <div class="row" style="flex-wrap:nowrap"><input id="jCode" class="grow" maxlength="5" autocomplete="off" autocapitalize="characters"><button class="btn dark">Увійти</button></div>
+  </form>
+  <div class="card" id="recent" hidden></div>
+</main>
+
+<main id="join" hidden>
+  <div id="joinBox"></div>
+  <form class="card" id="fNew">
+    <h2>Мене немає у списку</h2>
+    <label for="nName">Твоє ім’я</label>
+    <div class="row" style="flex-wrap:nowrap"><input id="nName" class="grow" maxlength="24" autocomplete="off"><button class="btn dark">Увійти</button></div>
+  </form>
+</main>
+
+<style>
+.top{display:flex;justify-content:space-between;gap:12px;align-items:start}
+.top h1{font-size:24px}.code{background:var(--ink);color:#fff;border-radius:12px;padding:6px 12px;font-weight:700;text-align:right;flex:none}
+.q{font:600 clamp(21px,5.6vw,32px)/1.2 Unbounded,Onest,sans-serif;margin-top:10px;overflow-wrap:anywhere;white-space:pre-line}
+.meta{display:flex;justify-content:space-between;gap:10px;font-weight:700}
+.meta b{color:var(--red)}
+.opts{display:grid;gap:10px;margin-top:16px}
+.opt{display:flex;gap:12px;align-items:center;text-align:left;min-height:56px;padding:8px 12px;border:2px solid var(--line);border-radius:14px;background:#fff;cursor:pointer;font-weight:600;overflow-wrap:anywhere}
+.opt b{flex:none;width:36px;height:36px;border-radius:10px;background:var(--ink);color:#fff;display:grid;place-items:center}
+.opt[aria-pressed=true]{border-color:var(--blue);background:#e7ebff}.opt[aria-pressed=true] b{background:var(--blue)}
+.opt.good{border-color:var(--ok);background:#e2f7ea}.opt.good b{background:var(--ok)}
+.letter{max-width:110px;font:800 44px/1 Unbounded,sans-serif;text-align:center;height:92px;text-transform:uppercase}
+.stands{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:26px 12px;margin-top:40px}
+.st{position:relative;display:flex;flex-direction:column;border-radius:16px;background:var(--c);color:#fff;padding:26px 10px 10px;text-align:center}
+.st::before{content:"";position:absolute;top:-18px;left:50%;margin-left:-17px;width:34px;height:34px;border-radius:50%;border:4px solid var(--ink);background:#fff}
+.st.on::before{background:var(--red);box-shadow:0 0 0 7px rgb(229 38 74/.28)}
+.st.win::before{background:#22c55e;box-shadow:0 0 0 7px rgb(11 138 75/.3)}
+.st .n{font-weight:700;overflow-wrap:anywhere}
+.st .scr{flex:1;background:#fff;color:var(--ink);border-radius:10px;min-height:56px;padding:8px;margin:8px 0;display:grid;place-items:center;font-weight:700;overflow-wrap:anywhere}
+.st .scr.w{color:var(--mut);font-weight:400;font-size:14px}
+.new .scr{animation:flip .5s both}@keyframes flip{from{transform:rotateX(90deg)}}
+.pts{display:grid;grid-template-columns:44px 1fr 44px;align-items:center}
+.pts button{height:44px;border:0;border-radius:10px;background:rgb(0 0 0/.35);color:#fff;font-size:22px;cursor:pointer}
+.pts .full{background:none;font-size:18px;font-weight:700}
+.rank{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:10px}
+.rank li{display:grid;grid-template-columns:26px 1fr auto;gap:8px;align-items:center;font-weight:600}
+.rank .bar{height:10px;border-radius:9px;background:var(--line);margin-top:4px}.rank .bar i{display:block;height:100%;border-radius:9px;background:var(--c)}
+.rank strong{font:600 20px Unbounded,sans-serif}
+.li{display:flex;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.li:first-of-type{border:0}
+.li .t{overflow-wrap:anywhere;font-weight:600}.li small{display:block;color:var(--mut);font-weight:400;font-size:14px}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font:600 18px Unbounded,sans-serif}summary::after{content:"";width:9px;height:9px;margin:-4px 0 0 12px;border:solid var(--ink);border-width:0 3px 3px 0;transform:rotate(45deg)}
+.scroll{overflow-x:auto}table{border-collapse:collapse;font-size:14px}td,th{padding:8px 10px;border-top:1px solid var(--line);text-align:center}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:#fff;max-width:130px;overflow-wrap:anywhere}
+.dock{position:fixed;left:0;right:0;bottom:0;background:var(--ink);padding:12px 16px calc(12px + env(safe-area-inset-bottom));z-index:3}
+.dock>div{max-width:868px;margin:auto}.dock .lnk{color:#fff}.dock .btn{border-color:#fff}
+</style>
+<main id="game" hidden>
+  <div id="gTop"></div><div id="gInvite"></div><div id="gRound"></div><div id="gAnswer"></div><div id="gStands"></div><div id="gRank"></div><div id="gRounds"></div>
+  <div class="card" id="gAdmin" hidden>
+    <h2>Гравці</h2><div id="gPlayers"></div>
+    <form class="row" id="fAddP" style="flex-wrap:nowrap;margin-top:12px"><input id="aName" class="grow" maxlength="24" placeholder="Ім’я гравця" aria-label="Ім’я гравця" autocomplete="off"><button class="btn">Додати</button></form>
+    <div id="gMore" class="row" style="margin-top:12px"></div>
+  </div>
+  <div id="gDock"></div>
+</main>
+
+<style>
+dialog{border:0;border-radius:22px;padding:20px;width:min(560px,calc(100% - 20px));color:var(--ink);max-height:92dvh}
+dialog::backdrop{background:rgb(29 20 64/.65)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}.seg button{min-height:48px;border:2px solid var(--line);background:#fff;border-radius:12px;font-weight:600;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.or{display:flex;gap:8px;align-items:center;margin-top:8px}.or button{flex:none;width:44px;height:48px;border:2px solid var(--line);border-radius:12px;background:#fff;font-weight:700;cursor:pointer}
+.or button[aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:#fff}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px}.chk input{width:24px;min-height:24px}
+</style>
+<dialog id="ed" aria-labelledby="edH"><form id="fRound">
+  <h2 id="edH">Новий раунд</h2>
+  <span class="lab">Як відповідають</span><div class="seg" id="eKind"></div>
+  <label for="eQ">Питання (можна залишити порожнім і сказати вголос)</label><input id="eQ" maxlength="500" autocomplete="off">
+  <div id="eOptBox"><span class="lab">Варіанти. Натисни на літеру, щоб позначити правильний</span><div id="eOpts"></div><button type="button" class="lnk" data-a="eMore">Додати варіант</button></div>
+  <div id="eCorBox"><label for="eCor" id="eCorL"></label><input id="eCor" maxlength="300" autocomplete="off">
+    <p class="mut" id="eCorH" style="font-size:14px;margin-top:4px"></p></div>
+  <label class="chk" id="eCloBox"><input type="checkbox" id="eClo"><span>Пункти отримує той, хто найближче</span></label>
+  <label for="ePts">Пункти за раунд</label><input id="ePts" type="number" inputmode="numeric" min="1" max="1000" required>
+  <div class="row" style="margin-top:18px"><button class="btn pri grow" id="eGo" value="go">Зберегти і почати</button><button class="btn grow" value="save">Зберегти</button><button type="button" class="lnk" data-a="eClose">Скасувати</button></div>
+</form></dialog>
+
+<script>
+{
+const API='https://ladedtlgqknszotcgvfq.supabase.co/rest/v1/rpc/',KEY='sb_publishable_Fw2P9xngH8KdxYDIjCU9zQ_dVsVIt-o';
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const COL=['#2747e8','#0b7a44','#c2410c','#a21caf','#0e7490','#be123c','#6d28d9','#4d5b1a'],ABC='ABCDEFGH';
+const KIND={choice:'Варіанти',text:'Відкрита відповідь',letter:'Буква',number:'Число'};
+const ERR={no_game:'Гру з таким кодом не знайдено',taken:'Це ім’я вже зайняте. Попроси ведучого звільнити його',no_name:'Напиши ім’я',name_used:'Таке ім’я вже є у грі',too_many:'Забагато записів',closed:'Раунд уже змінився',bad_number:'Тут потрібне число',busy:'Зараз створено забагато ігор, спробуй пізніше',no_player:'Гравця не знайдено',not_host:'Це може тільки ведучий',bad:'Перевір, чи все заповнено'};
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+let code='',tok={},st=null,ver=0,names=[],draft={},seen='',busy=false,timer=0,gen=0,offline=false;
+let ed=null;
+
+let tt;function toast(t){$('toast').textContent=t;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,3200)}
+async function rpc(fn,body){
+  let r;try{r=await fetch(API+fn,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(body)})}catch{throw new Error('net')}
+  const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch{}
+  if(!r.ok)throw new Error(j?.message||'net');return j}
+const say=e=>toast(ERR[e.message]||'Немає зв’язку, спробуй ще раз');
+const put=(id,h)=>{const e=$(id);if(e._h!==h){e._h=h;e.innerHTML=h}};
+const view=v=>{for(const i of['home','join','game'])$(i).hidden=i!==v};
+const saveTok=()=>{store.set('vh:'+code,tok);const l=store.get('vh:list',[]).filter(x=>x.code!==code);l.unshift({code,title:st?.title||'Гра'});store.set('vh:list',l.slice(0,6))};
+
+async function poll(){
+  clearTimeout(timer);const g=gen;if(!code)return;
+  try{const s=await rpc('qz_state',{p_code:code,p_host:tok.host||null,p_player:tok.player||null,p_ver:ver});
+    if(g!==gen)return;if(offline){offline=false;toast('Знову на зв’язку')}
+    if(s){const first=!st;st=s;ver=s.ver;if(first&&(tok.host||tok.player))saveTok();render()}
+  }catch(e){if(g!==gen)return;if(e.message==='no_game'){say(e);history.replaceState(null,'',location.pathname);return route()}
+    if(!offline){offline=true;toast('Немає зв’язку, пробую ще')}}
+  if(!document.hidden)timer=setTimeout(poll,1500)}
+const now=()=>{gen++;return poll()};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)now()});
+
+function route(){
+  gen++;clearTimeout(timer);const [c,h]=location.hash.slice(1).split('.');st=null;ver=0;draft={};seen='';
+  code=/^[a-z]{5}$/i.test(c)?c.toUpperCase():'';
+  if(!code){view('home');home();return}
+  tok=store.get('vh:'+code,{});
+  if(h){tok.host=h;store.set('vh:'+code,tok);history.replaceState(null,'','#'+code)}
+  put('joinBox','<p>Завантаження</p>');$('fNew').hidden=true;view('join');poll()}
+addEventListener('hashchange',route);
+
+function home(){
+  $('cChips').innerHTML=names.map((n,i)=>`<button type="button" class="chip" data-a="cDel" data-i="${i}" aria-label="Прибрати ${esc(n)}">${esc(n)} ×</button>`).join('');
+  const l=store.get('vh:list',[]);$('recent').hidden=!l.length;
+  $('recent').innerHTML='<h2>Останні ігри</h2>'+l.map(x=>`<div class="li"><span class="t grow">${esc(x.title)}<small>${esc(x.code)}</small></span><a class="btn sm" style="display:grid;place-items:center;color:inherit;text-decoration:none" href="#${esc(x.code)}">Відкрити</a></div>`).join('')}
+const addName=()=>{const v=$('cName').value.trim();if(v&&!names.some(n=>n.toLowerCase()===v.toLowerCase()))names.push(v);$('cName').value='';home();$('cName').focus()};
+
+const col=id=>COL[Math.max(0,st.players.findIndex(p=>p.id===id))%8];
+const optLab=(r,v)=>`${ABC[v]}. ${r.options[v]??''}`;
+const show=(r,v)=>r.kind==='choice'?optLab(r,v):v;
+const link=()=>location.origin+location.pathname+'#'+code;
+
+function render(){
+  const s=st;
+  if(!s.host&&!s.me){
+    put('joinBox',`<h1>${esc(s.title)}</h1><p style="margin-top:8px">Обери себе у списку.</p><div class="card">${s.players.map(p=>`<button class="btn big" style="margin:5px 0" data-a="pick" data-p="${p.id}" ${p.joined?'disabled':''}>${esc(p.name)}${p.joined?', уже у грі':''}</button>`).join('')||'<p>Поки нікого немає. Введи своє ім’я нижче.</p>'}</div>`);
+    $('fNew').hidden=false;view('join');return}
+  view('game');
+  const played=s.rounds.filter(r=>r.status!=='draft'),drafts=s.rounds.filter(r=>r.status==='draft'),r=played.at(-1),open=r?.status==='open',shown=r?.status==='shown',done=s.status==='done';
+  const me=s.players.find(p=>p.id===s.me),ready=r?s.players.filter(p=>r.answers[p.id]).length:0,all=ready===s.players.length&&ready>0;
+  put('gTop',`<div class="top"><div><h1>${esc(s.title)}</h1><p>${me?`${esc(me.name)}: ${me.total} п.`:'Ти ведучий'}</p></div><div class="code">${code}</div></div>`);
+  put('gInvite',s.host&&!played.length?`<div class="card"><h2>Запроси гравців</h2><p style="margin:8px 0 14px">Надішли всім одне посилання. Кожен відкриє його на своєму телефоні й обере своє ім’я.</p><div class="row"><button class="btn dark grow" data-a="copy">Копіювати посилання</button><a class="btn grow" style="display:grid;place-items:center;text-decoration:none;color:inherit" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('Граємо «'+s.title+'». Заходь: '+link())}">WhatsApp</a></div></div>`:'');
+
+  if(done)put('gRound',`<div class="card"><h2>Гру завершено</h2><p class="q">${esc(champs(s))}</p></div>`);
+  else if(!r)put('gRound',s.host?'':'<div class="card"><h2>Чекаємо на перший раунд</h2><p style="margin-top:8px">Питання з’явиться тут само, коли ведучий почне.</p></div>');
+  else{
+    const cor=shown&&r.correct!=null?(r.kind==='choice'?'':`<p style="margin-top:12px;color:var(--ok);font-weight:700">Правильно: ${esc(r.kind==='text'?r.correct.split(';').map(x=>x.trim()).filter(Boolean).join(' або '):r.correct)}</p>`):'';
+    const ops=r.kind==='choice'&&(shown||!me)?`<div class="opts">${r.options.map((o,i)=>`<div class="opt ${shown&&r.correct===String(i)?'good':''}" style="cursor:default"><b>${ABC[i]}</b>${esc(o)}</div>`).join('')}</div>`:'';
+    put('gRound',`<div class="card"><div class="meta"><span>Раунд ${played.length}</span><b>${r.points} п.</b></div><p class="q">${esc(r.question||KIND[r.kind])}</p>${ops}${cor}</div>`)}
+
+  if(me&&open&&!done){
+    const mine=r.answers[me.id];
+    if(mine)put('gAnswer',`<div class="card"><p>Твоя відповідь</p><p class="q">${esc(show(r,mine.value))}</p><button class="btn" style="margin-top:14px" data-a="undo" data-r="${r.id}">Змінити</button></div>`);
+    else{
+      const inp=r.kind==='choice'?`<div class="opts" style="margin-top:0">${r.options.map((o,i)=>`<button type="button" class="opt" data-a="opt" data-i="${i}" aria-pressed="false"><b>${ABC[i]}</b>${esc(o)}</button>`).join('')}</div>`
+        :`<label for="ans" style="margin-top:0">${r.kind==='letter'?'Твоя буква':r.kind==='number'?'Твоє число':'Твоя відповідь'}</label><input id="ans" autocomplete="off" ${r.kind==='letter'?'class="letter" maxlength="1" autocapitalize="characters"':r.kind==='number'?'inputmode="decimal" maxlength="30"':'maxlength="300"'}>`;
+      const before=$('gAnswer')._h;put('gAnswer',`<form class="card" id="fAns" data-r="${r.id}">${inp}<button class="btn pri big" style="margin-top:14px">Готово</button></form>`);
+      if(before!==$('gAnswer')._h&&draft.r===r.id)restore()}
+  }else put('gAnswer','');
+
+  const isNew=shown&&seen!==r.id&&seen!=='';if(r)seen=shown?r.id:'open';
+  put('gStands',!s.players.length||done?'':`<div class="stands ${isNew?'new':''}">${s.players.map(p=>{
+    const a=r?.answers[p.id];let scr='',w=true,cls='';
+    if(!r)scr=p.joined?'У грі':'Ще не зайшов';
+    else if(open){scr=a?'Готово':'Думає';cls=a?'on':'';w=!a}
+    else{scr=a?.value!=null?esc(show(r,a.value)):'Без відповіді';w=a?.value==null;cls=(a?.points||0)>0?'win':''}
+    const v=a?.points||0,ctl=!shown?'':s.host?`<div class="pts"><button data-a="pts" data-p="${p.id}" data-v="${v-1}" aria-label="Мінус один, ${esc(p.name)}">−</button><button class="full" data-a="pts" data-p="${p.id}" data-v="${v?0:r.points}" aria-label="${v?'Зняти пункти':'Дати всі пункти'}, ${esc(p.name)}">${v>0?'+':''}${v}</button><button data-a="pts" data-p="${p.id}" data-v="${v+1}" aria-label="Плюс один, ${esc(p.name)}">+</button></div>`:`<b>${v>0?'+':''}${v} п.</b>`;
+    return`<div class="st ${cls}" style="--c:${col(p.id)}"><div class="n">${esc(p.name)}</div><div class="scr ${w?'w':''}">${scr}</div>${ctl}</div>`}).join('')}</div>${s.host&&shown?'<p style="margin-top:12px">Натисни на число під гравцем, щоб дати або зняти всі пункти.</p>':''}`);
+
+  const sorted=[...s.players].sort((a,b)=>b.total-a.total),max=Math.max(1,...sorted.map(p=>p.total)),sh=played.filter(x=>x.status==='shown');
+  put('gRank',!sh.length?'':`<div class="card"><h2>${done?'Підсумок':'Рахунок'}</h2><ol class="rank">${sorted.map(p=>`<li><span>${1+sorted.filter(x=>x.total>p.total).length}.</span><div>${esc(p.name)}<div class="bar"><i style="--c:${col(p.id)};width:${Math.max(0,p.total)/max*100}%"></i></div></div><strong>${p.total}</strong></li>`).join('')}</ol><details ${$('gRank').querySelector('details')?.open?'open':''}><summary>Пункти по раундах</summary><div class="scroll"><table><tr><th></th>${sh.map((_,i)=>`<th>${i+1}</th>`).join('')}</tr>${sorted.map(p=>`<tr><td>${esc(p.name)}</td>${sh.map(x=>`<td>${x.answers[p.id]?.points||0}</td>`).join('')}</tr>`).join('')}</table></div></details></div>`);
+
+  $('gAdmin').hidden=!s.host;
+  if(!s.host){put('gRounds','');put('gDock','');return}
+  put('gRounds',`<div class="card"><div class="row"><h2 class="grow">Заплановані раунди</h2><button class="btn sm" data-a="new">Додати раунд</button></div>${drafts.map(d=>`<div class="li"><span class="t grow">${esc(d.question||KIND[d.kind])}<small>${KIND[d.kind]}, ${d.points} п.</small></span>${open?'':`<button class="btn sm dark" data-a="start" data-r="${d.id}">Почати</button>`}<button class="lnk" data-a="edit" data-r="${d.id}">Змінити</button><button class="lnk" data-a="del" data-r="${d.id}" data-sure="Точно?" aria-label="Видалити раунд">×</button></div>`).join('')||'<p class="mut" style="margin-top:8px">Поки порожньо. Питання можна підготувати заздалегідь або додавати під час гри.</p>'}</div>`);
+  put('gPlayers',s.players.map(p=>`<div class="li"><span class="t grow">${esc(p.name)}<small>${p.joined?'У грі':'Ще не зайшов'}</small></span>${p.joined&&p.id!==s.me?`<button class="lnk" data-a="free" data-p="${p.id}" data-sure="Точно?">Звільнити ім’я</button>`:''}<button class="lnk" data-a="rm" data-p="${p.id}" data-sure="Точно?">Прибрати</button></div>`).join(''));
+  put('gMore',`${s.me?'':'<button class="btn sm" data-a="play">Я теж граю</button>'}<button class="btn sm" data-a="copy">Посилання для гравців</button><button class="btn sm" data-a="copyHost">Посилання ведучого для іншого пристрою</button>`);
+  put('gDock',`<div class="dock"><div>${done?`<button class="btn pri big" data-a="restart" data-sure="Стерти рахунок і почати знову?">Нова гра з цими гравцями</button><button class="lnk" data-a="resume">Продовжити цю гру</button>`
+    :open?`<button class="btn big ${all?'pri':''}" data-a="reveal" data-r="${r.id}" ${all?'':'data-sure="Не всі готові. Все одно показати?"'}>${all?'Всі готові. Показати результати':`Показати результати, готові ${ready} з ${s.players.length}`}</button><button class="lnk" data-a="cancel" data-r="${r.id}" data-sure="Відповіді зникнуть. Точно?">Скасувати раунд</button>`
+    :`${drafts.length?`<button class="btn pri big" data-a="start" data-r="${drafts[0].id}">${r?'Наступний раунд':'Почати перший раунд'}</button>`:`<button class="btn pri big" data-a="new">${r?'Додати наступний раунд':'Створити перший раунд'}</button>`}${shown?'<button class="lnk" data-a="finish" data-sure="Точно завершити?">Завершити гру</button>':''}`}</div></div>`);
+}
+function champs(s){const m=Math.max(...s.players.map(p=>p.total)),w=s.players.filter(p=>p.total===m).map(p=>p.name);return !w.length?'':w.length>1?'Нічия: '+w.join(', '):'Перемога: '+w[0]}
+function restore(){const i=$('ans');if(i)i.value=draft.v||'';else document.querySelectorAll('#fAns .opt').forEach(b=>b.setAttribute('aria-pressed',b.dataset.i===draft.v))}
+
+async function act(f){if(busy)return;busy=true;try{await f();return true}catch(e){say(e);return false}finally{busy=false;if(code)now()}}
+const host=(a,d={})=>act(()=>rpc('qz_host',{p_code:code,p_host:tok.host,p_action:a,p_data:d}));
+const enter=d=>act(async()=>{const x=await rpc('qz_join',{p_code:code,...d});tok.player=x.player;saveTok();ver=0});
+async function copy(t,m){try{await navigator.clipboard.writeText(t);toast(m)}catch{const i=document.createElement('input');i.value=t;document.body.append(i);i.select();const ok=document.execCommand('copy');i.remove();toast(ok?m:t)}}
+
+function openEd(r){
+  ed=r?{id:r.id,kind:r.kind,opts:r.kind==='choice'?[...r.options]:['',''],cor:r.correct}:{kind:store.get('vh:kind','choice'),opts:['','','',''],cor:null};
+  $('edH').textContent=r?'Змінити раунд':'Новий раунд';$('eQ').value=r?.question||'';$('eCor').value=r&&r.kind!=='choice'?r.correct||'':'';$('eClo').checked=!!r?.closest;$('ePts').value=r?.points||store.get('vh:pts',1);
+  $('eGo').hidden=st.rounds.some(x=>x.status==='open');drawEd();$('ed').showModal()}
+function drawEd(){
+  $('eKind').innerHTML=Object.entries(KIND).map(([k,v])=>`<button type="button" data-a="eKind" data-k="${k}" aria-pressed="${ed.kind===k}">${v}</button>`).join('');
+  const c=ed.kind==='choice';$('eOptBox').hidden=!c;$('eCorBox').hidden=c;$('eCloBox').hidden=ed.kind!=='number';
+  $('eCorL').textContent={letter:'Правильна буква',number:'Правильне число'}[ed.kind]||'Правильна відповідь';
+  $('eCorH').textContent=ed.kind==='text'?'Кілька правильних варіантів розділи крапкою з комою. Якщо порожньо, пункти роздаєш сам.':'Якщо порожньо, пункти роздаєш сам.';
+  $('eOpts').innerHTML=ed.opts.map((o,i)=>`<div class="or"><button type="button" data-a="eRight" data-i="${i}" aria-pressed="${ed.cor===String(i)}" aria-label="Правильний варіант ${ABC[i]}">${ABC[i]}</button><input data-o="${i}" maxlength="120" value="${esc(o)}" aria-label="Варіант ${ABC[i]}" autocomplete="off"></div>`).join('')}
+$('eOpts').addEventListener('input',e=>{if(e.target.dataset.o)ed.opts[e.target.dataset.o]=e.target.value});
+
+const A={
+  cAdd:addName,cDel:b=>{names.splice(+b.dataset.i,1);home()},
+  pick:b=>enter({p_player:b.dataset.p}),
+  opt:b=>{draft={r:$('fAns').dataset.r,v:b.dataset.i};restore()},
+  undo:b=>{const a=st.rounds.find(r=>r.id===b.dataset.r)?.answers[st.me];draft={r:b.dataset.r,v:a?.value||''};act(()=>rpc('qz_submit',{p_code:code,p_token:tok.player,p_round:b.dataset.r,p_value:''}))},
+  pts:b=>host('set_points',{round:st.rounds.filter(r=>r.status==='shown').at(-1).id,player:b.dataset.p,points:+b.dataset.v}),
+  start:b=>host('open_round',{round:b.dataset.r}).then(()=>scrollTo({top:0})),reveal:b=>host('reveal',{round:b.dataset.r}).then(()=>scrollTo({top:0})),
+  cancel:b=>host('cancel_round',{round:b.dataset.r}),finish:()=>host('finish').then(()=>scrollTo({top:0})),resume:()=>host('resume'),restart:()=>host('restart'),
+  rm:b=>host('remove_player',{player:b.dataset.p}),free:b=>host('release_player',{player:b.dataset.p}),
+  play:()=>{gen++;clearTimeout(timer);playPick()},
+  copy:()=>copy(link(),'Посилання скопійовано'),copyHost:()=>copy(link()+'.'+tok.host,'Скопійовано. Не надсилай його гравцям'),
+  new:()=>openEd(),edit:b=>openEd(st.rounds.find(r=>r.id===b.dataset.r)),
+  eKind:b=>{ed.kind=b.dataset.k;if(ed.kind==='choice'&&!/^\d$/.test(ed.cor??''))ed.cor=null;drawEd()},
+  eRight:b=>{ed.cor=ed.cor===b.dataset.i?null:b.dataset.i;drawEd()},
+  eMore:()=>{if(ed.opts.length<8){ed.opts.push('');drawEd()}},eClose:()=>$('ed').close(),
+  del:b=>host('delete_round',{round:b.dataset.r})
+
+};
+function playPick(){ // ведучий обирає, ким він грає
+  put('joinBox',`<h1>Ким ти граєш?</h1><div class="card">${st.players.filter(p=>!p.joined).map(p=>`<button class="btn big" style="margin:5px 0" data-a="pick" data-p="${p.id}">${esc(p.name)}</button>`).join('')||'<p>Введи своє ім’я нижче.</p>'}<button class="lnk" data-a="back">Назад</button></div>`);$('fNew').hidden=false;view('join')}
+A.back=()=>{ver=0;now()};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;
+  if(b.dataset.sure&&!b._ok){b._ok=true;const t=b.textContent;b.textContent=b.dataset.sure;setTimeout(()=>{b._ok=false;if(b.isConnected)b.textContent=t},3000);return}
+  A[b.dataset.a]?.(b)});
+document.addEventListener('input',e=>{if(e.target.id==='ans')draft={r:$('fAns').dataset.r,v:e.target.value}});
+$('cName').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addName()}});
+document.addEventListener('submit',e=>{e.preventDefault();const id=e.target.id;
+  if(id==='fCreate'){if($('cName').value.trim())addName();act(async()=>{const g=await rpc('qz_create',{p_title:$('cTitle').value,p_names:names});store.set('vh:'+g.code,{host:g.host});names=[];$('cTitle').value='';location.hash=g.code})}
+  if(id==='fCode'){const c=$('jCode').value.trim().toUpperCase();if(/^[A-Z]{5}$/.test(c))location.hash=c;else toast('Код складається з 5 латинських літер')}
+  if(id==='fNew')enter({p_name:$('nName').value}).then(ok=>{if(ok)$('nName').value=''});
+  if(id==='fAddP')host('add_player',{name:$('aName').value}).then(ok=>{if(ok)$('aName').value=''});
+  if(id==='fAns'){const r=e.target.dataset.r,v=draft.r===r?(draft.v||'').trim():'';if(!v)return toast('Спершу дай відповідь');document.activeElement?.blur();act(()=>rpc('qz_submit',{p_code:code,p_token:tok.player,p_round:r,p_value:v}))}
+  if(id==='fRound'){
+    const go=e.submitter?.value==='go';let opts=[],cor=$('eCor').value;
+    if(ed.kind==='choice'){cor=null;ed.opts.forEach((o,i)=>{if(o.trim()){if(ed.cor===String(i))cor=String(opts.length);opts.push(o.trim())}});if(opts.length<2)return toast('Потрібно хоча б два варіанти')}
+    const d={kind:ed.kind,question:$('eQ').value,options:opts,correct:cor,closest:ed.kind==='number'&&$('eClo').checked,points:+$('ePts').value};if(ed.id)d.round=ed.id;
+    if(d.closest&&!cor.trim())return toast('Для найближчого потрібне правильне число');
+    act(async()=>{const x=await rpc('qz_host',{p_code:code,p_host:tok.host,p_action:'save_round',p_data:d});store.set('vh:kind',d.kind);store.set('vh:pts',d.points);$('ed').close();
+      if(go){await rpc('qz_host',{p_code:code,p_host:tok.host,p_action:'open_round',p_data:{round:x.round}});scrollTo({top:0})}})}
+});
+route();
+}
+</script>
+</body>
+</html>
